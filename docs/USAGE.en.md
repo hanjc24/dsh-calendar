@@ -50,7 +50,7 @@ In the calendar workbench, open **New event → Fill from text or screenshot**. 
 
 ## Import ICS events
 
-1. Connect the target calendar in Settings → Calendar and choose Import ICS.
+1. Connect the target calendar in the Calendar workbench (left sidebar) and choose Import ICS.
 2. Select an `.ics` file or paste a complete VCALENDAR. Explicitly choose an interpretation timezone for times without a TZID or UTC marker; existing timezones are preserved.
 3. Preview and check titles, dates, recurrence exceptions, existing UIDs and first-occurrence overlaps. Previewing reads the target calendar without writing it.
 4. Select events and confirm a batch of up to 20 series. Failed items can be retried without writing successful items again.
@@ -184,9 +184,9 @@ If your CalDAV server is not directly reachable from your network (some regional
 
 The stable event identifier `uid` is the CalDAV href (full object URL); `calendar_update` / `calendar_delete` use it.
 
-## Calendar panel in Settings (0.6.0+)
+## Settings entry and chat overlay
 
-Once installed, DSH grows a「Calendar」section in Settings; the chat page also gets a small 📅 button in the bottom-right that opens the same panel (non-modal, Esc closes).
+Settings → Calendar is now a short page with an **Open calendar workbench** button; the full workbench lives under Calendar in the left sidebar. The small 📅 button in the bottom-right of the chat page still opens the compact panel (non-modal, Esc closes).
 
 - **Three views**: month (6×7 grid, today highlighted, click a cell to create), week (24-hour time grid starting at 07:00, overlapping events side by side) and agenda (grouped by day). The panel **remembers the view you used last**.
 - **Drag to reschedule**: in the week view drag an event up/down to change the time, left/right to change the day (15-minute snapping), and drag its bottom edge to change the duration. A drop preview shows where it lands and turns yellow when it overlaps something (overlaps are allowed, it is only a warning). Keyboard works too: `↑/↓` 15 minutes, `Shift+↑/↓` an hour, `←/→` a day, `Esc` cancels mid-drag. Every move offers a 5-second undo and rolls back (then re-reads the server) if the request fails. **Recurring events and events longer than 24 hours cannot be dragged yet** — edit those in the details drawer.

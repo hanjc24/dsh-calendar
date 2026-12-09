@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 const SOURCE = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const EXPOSE = 'module.exports.__internals = { __components: { WeekView, MonthView, CalendarPanel, Launcher, ConnectionForm, AvailabilityPanel }, __layer: { registerLayerEscape } };';
+const EXPOSE = 'module.exports.__internals = { __components: { WeekView, MonthView, CalendarPanel, Launcher, ConnectionForm, AvailabilityPanel, CalendarSettingsSection }, __layer: { registerLayerEscape }, __host: { set: (ctx) => { calendarHostContext = ctx; } } };';
 if (!SOURCE.includes('return module.exports;')) throw new Error('client.js 装载契约变了，本测试的注入点要跟着改');
 const PATCHED = SOURCE.replace('return module.exports;', EXPOSE + '\nreturn module.exports;');
 
@@ -64,7 +64,7 @@ async function setup(options = {}) {
     },
   };
   new Function('window', 'document', 'navigator', PATCHED)(win, win.document, win.navigator);
-  return { dom, win, react, reactDomClient, components: captured.__internals.__components, layer: captured.__internals.__layer, listenerLog, apiCalls };
+  return { dom, win, react, reactDomClient, components: captured.__internals.__components, layer: captured.__internals.__layer, host: captured.__internals.__host, listenerLog, apiCalls };
 }
 
 /** 模拟宿主 PRIM.Modal：portal 到 body，自带的 Esc 监听在 document 冒泡阶段（与 0.1.6-alpha.2 一致）。 */
@@ -333,6 +333,28 @@ test('Esc 分层关闭：先关新建表单，面板还在；再按一次才关�
   assert.notEqual(container.querySelector('.dshc-float'), null, '不能顺手把日历面板关掉（回归：0.8.1 会一起关）');
   await react.act(async () => { win.document.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
   assert.equal(container.querySelector('.dshc-float'), null, '没有浮层时 Esc 仍然关面板');
+});
+
+test('设置页只留说明与工作台入口，不再内嵌完整日历面板', async () => {
+  const { react, reactDomClient, components, host, win } = await setup();
+  const selected = [];
+  host.set({ get: () => ({ selectPanel: (id) => selected.push(id) }) });
+  let closed = 0;
+  const { container, root } = await render(react, reactDomClient, react.createElement(components.CalendarSettingsSection, {
+    close: () => { closed += 1; },
+  }));
+  try {
+    assert.equal(container.querySelector('.dshc-root'), null, '设置页不能再挂完整工作台');
+    assert.equal(container.querySelector('[role="tab"]'), null, '设置页不该有月/周/议程 tab');
+    assert.match(container.textContent, /日历工作台/);
+    const open = [...container.querySelectorAll('button')].find((button) => /打开日历工作台/.test(button.textContent || ''));
+    assert.notEqual(open, undefined, '要保留打开工作台的入口');
+    await react.act(async () => { open.dispatchEvent(new win.MouseEvent('click', { bubbles: true })); });
+    assert.deepEqual(selected, ['dsh-calendar.workbench'], '入口要切到主工作台');
+    assert.equal(closed, 1, '切到工作台后关闭设置弹窗');
+  } finally {
+    await react.act(async () => root.unmount());
+  }
 });
 
 test('回归：遮罩级 token 不再被当淡色底（today 列 / 格子 hover 曾整块发黑）', () => {

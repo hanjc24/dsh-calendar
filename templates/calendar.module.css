@@ -900,6 +900,47 @@ textarea.dshc-input { min-height: 64px; resize: vertical; }
 .dshc-import-warning { color: var(--dsw-alias-state-warn-label); }
 .importText { font-family: var(--dsh-font-mono, var(--ds-font-family-code, ui-monospace, monospace)); }
 
+/* 设置 → 日历：原生设置卡片形态，只放入口说明，不参与工作台的风格/字体切换。 */
+.settingsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 22px;
+}
+.settingsLead { margin: 0; color: var(--dsw-alias-label-secondary); }
+.settingsCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l1));
+  border-radius: var(--dsw-radius-xl, 12px);
+  background: var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-1));
+}
+.settingsCopy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.settingsTitle { margin: 0; font-size: 14px; font-weight: 500; line-height: 22px; }
+.settingsHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 20px; }
+.settingsAction {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-button-primary-ink, var(--dsw-alias-bg-base));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.settingsAction:hover { background: var(--dsw-alias-button-primary-hover, var(--dsw-alias-button-primary-fill)); }
+.settingsAction:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+
 .dshc-fab {
   position: fixed;
   inset-inline-end: 18px;

@@ -7,6 +7,8 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
         let calendarHostContext;
         const { useState, useEffect, useMemo, useRef, useId } = React;
         const h = React.createElement;
+        /** 工作台在主槽位注册的 key；设置页的入口按钮按它切回主面板。 */
+        const CALENDAR_PANEL_ID = "dsh-calendar.workbench";
         // @calendar-ui
         // Resolve against the Harness document base, including any reverse-proxy prefix.
         const ROUTE = "api/dsh-calendar/settings";
@@ -35,7 +37,11 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
             zh: {
                 "nav.title": "日历",
                 "section.title": "日历",
-                "section.intro": "在设置页直接查看和编辑 CalDAV 上的日程：月/周/议程三种视图，点一下就能改时间、换标题、加重复规则。",
+                "section.intro": "在左侧栏的「日历」工作台里查看和编辑日程：月/周/议程三种视图，点一下就能改时间、换标题、加重复规则。",
+                "settings.hint": "日程的查看、编辑和 CalDAV 连接都在左侧栏的「日历」工作台中完成。",
+                "settings.cardTitle": "日历工作台",
+                "settings.cardHint": "打开后可在连接设置里配置账号。",
+                "settings.open": "打开日历工作台",
                 "view.month": "月", "view.week": "周", "view.agenda": "议程",
                 "action.today": "今天", "action.prev": "上", "action.next": "下", "action.new": "新建日程",
                 "action.refresh": "刷新", "action.retry": "重试", "action.edit": "编辑", "action.delete": "删除",
@@ -133,7 +139,11 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
             en: {
                 "nav.title": "Calendar",
                 "section.title": "Calendar",
-                "section.intro": "View and edit your CalDAV calendar right here: month, week and agenda views; click any event to retitle it, move it, or add a recurrence rule.",
+                "section.intro": "View and edit your schedule in the Calendar workbench in the left sidebar: month, week and agenda views; click any event to retitle it, move it, or add a recurrence rule.",
+                "settings.hint": "Viewing, editing and CalDAV connections all happen in the Calendar workbench in the left sidebar.",
+                "settings.cardTitle": "Calendar workbench",
+                "settings.cardHint": "Open it to configure the account in Connection settings.",
+                "settings.open": "Open calendar workbench",
                 "view.month": "Month", "view.week": "Week", "view.agenda": "Agenda",
                 "action.today": "Today", "action.prev": "Prev", "action.next": "Next", "action.new": "New event",
                 "action.refresh": "Refresh", "action.retry": "Retry", "action.edit": "Edit", "action.delete": "Delete",
@@ -2584,7 +2594,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             const lastDay = new Date(shifted.getFullYear(), shifted.getMonth() + 1, 0).getDate();
             return new Date(shifted.getFullYear(), shifted.getMonth(), Math.min(date.getDate(), lastDay));
         }
-        /** 设置页里的那一节。 */
+        /** 左侧栏主工作台那一页。 */
         function CalendarSection({ workbench = false } = {}) { return h(CalendarPanel, { workbench }); }
         /** 对话页右下角的小按钮 + 悬浮面板（自己挂 root，不占用宿主槽位）。 */
         function Launcher() {
@@ -2637,7 +2647,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
         const inject = ["slots", "locale"];
         function apply(ctx) {
             calendarHostContext = ctx;
-            const id = "dsh-calendar.workbench";
+            const id = CALENDAR_PANEL_ID;
             ctx.slots.inject("main", () => ctx.slots.register({
                 name: "main", key: id, inject: () => ({ workbench: true })
             }, CalendarSection));
@@ -2677,9 +2687,8 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                         }
                         catch { }
                         return UI[lang]["nav.title"];
-                    },
-                    inject: () => ({})
-                }, CalendarSection));
+                    }
+                }, CalendarSettingsSection));
             }
             catch (e) { /* 没有 slots 服务：仍是合法的插件，只是没有设置页 */ }
             try {
