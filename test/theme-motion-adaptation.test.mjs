@@ -106,6 +106,41 @@ test('appearance lives in Settings; style, font, layout and palette update the w
       if (!newBtn) await react.act(async () => new Promise(r => setTimeout(r, 10)));
     }
     assert.ok(newBtn, 'New event button must become enabled');
+
+    const zoneSelect = settingsSection.querySelector('select#dsh-calendar-timezone');
+    assert.ok(zoneSelect, 'settings exposes the display timezone select');
+    zoneSelect.value = 'America/New_York';
+    await react.act(async () => { zoneSelect.dispatchEvent(new win.Event('change', { bubbles: true })); });
+    assert.equal(win.localStorage.getItem('dsh-calendar:timezone'), 'America/New_York');
+    assert.equal(rootSection.querySelector('.dsh-calendar_zone').textContent, 'America/New_York', 'topbar zone follows the setting');
+
+    const weekTab = [...container.querySelectorAll('[role="tab"]')].find(tab => (tab.textContent || '').trim() === '周');
+    assert.ok(weekTab, 'week tab is available');
+    await react.act(async () => { weekTab.click(); });
+    let hour8 = null;
+    for (let i = 0; i < 30 && !hour8; i++) {
+      hour8 = container.querySelector('[data-hour="8"]');
+      if (!hour8) await react.act(async () => new Promise(r => setTimeout(r, 10)));
+    }
+    assert.ok(hour8, 'week view renders hour slots');
+    assert.equal(hour8.getAttribute('tabindex'), '0', 'week view defaults to 08:00');
+    await react.act(async () => { await new Promise(r => setTimeout(r, 20)); });
+    assert.equal(container.querySelector('.dshc-week').scrollTop, 8 * 44, 'week view scrolls to 08:00 on open');
+    const startSelect = settingsSection.querySelector('select#dsh-calendar-week-start');
+    assert.ok(startSelect, 'settings exposes the week start hour select');
+    startSelect.value = '10';
+    await react.act(async () => { startSelect.dispatchEvent(new win.Event('change', { bubbles: true })); });
+    assert.equal(win.localStorage.getItem('dsh-calendar:week-start-hour'), '10');
+    let hour10 = null;
+    for (let i = 0; i < 30 && !hour10; i++) {
+      hour10 = container.querySelector('[data-hour="10"]');
+      if (!hour10) await react.act(async () => new Promise(r => setTimeout(r, 10)));
+    }
+    assert.equal(hour10.getAttribute('tabindex'), '0', 'week view follows the start hour live');
+    assert.equal(container.querySelector('[data-hour="8"]').getAttribute('tabindex'), '-1');
+    await react.act(async () => { await new Promise(r => setTimeout(r, 20)); });
+    assert.equal(container.querySelector('.dshc-week').scrollTop, 10 * 44, 'week view rescrolls when the hour changes');
+
     await react.act(async () => { newBtn.click(); });
 
     const portalDialog = win.document.body.querySelector('.host-portal-modal[role="dialog"]');

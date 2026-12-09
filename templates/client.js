@@ -49,6 +49,12 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "settings.layoutLabel": "布局",
                 "settings.paletteLabel": "事件配色",
                 "settings.reset": "恢复默认（DSH 原生）",
+                "settings.timeTitle": "时间与视图",
+                "settings.timeHint": "时区影响日历的日期归属、时间显示和新建/改期；周视图起始小时只决定打开时先滚到哪里。",
+                "settings.timeZoneLabel": "显示时区",
+                "settings.timeZoneSystem": "跟随系统",
+                "settings.weekStartLabel": "周视图起始小时",
+                "settings.weekStartHint": "打开周视图时先滚到这个时间，仍可向上翻看更早的日程。",
                 "view.month": "月", "view.week": "周", "view.agenda": "议程",
                 "action.today": "今天", "action.prev": "上", "action.next": "下", "action.new": "新建日程",
                 "action.refresh": "刷新", "action.retry": "重试", "action.edit": "编辑", "action.delete": "删除",
@@ -158,6 +164,12 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "settings.layoutLabel": "Layout",
                 "settings.paletteLabel": "Event palette",
                 "settings.reset": "Reset to DSH native",
+                "settings.timeTitle": "Time & view",
+                "settings.timeHint": "The timezone controls date grouping, clock times and new/rescheduled events; the week start only changes where the week view scrolls first.",
+                "settings.timeZoneLabel": "Display timezone",
+                "settings.timeZoneSystem": "Follow system",
+                "settings.weekStartLabel": "Week view starts at",
+                "settings.weekStartHint": "Open the week view scrolled to this hour; earlier hours remain available by scrolling up.",
                 "view.month": "Month", "view.week": "Week", "view.agenda": "Agenda",
                 "action.today": "Today", "action.prev": "Prev", "action.next": "Next", "action.new": "New event",
                 "action.refresh": "Refresh", "action.retry": "Retry", "action.edit": "Edit", "action.delete": "Delete",
@@ -449,7 +461,90 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
             return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate());
         }
         function pad2(n) { return n < 10 ? "0" + n : String(n); }
-        function hhmm(date) { return pad2(date.getHours()) + ":" + pad2(date.getMinutes()); }
+
+        // ── 显示时区 ──────────────────────────────────────────────────────
+        // 事件仍以 UTC 瞬时保存；这里只负责把瞬时换算成「用户选择的日历墙钟」。
+        // activeCalendarTimeZone 在 CalendarPanel 每次渲染时由偏好写入，子组件随即读取。
+        let activeCalendarTimeZone = null;
+        const TIME_ZONE_FORMATTERS = new Map();
+
+        function isValidTimeZone(zone) {
+            if (typeof zone !== "string" || zone === "" || zone.length > 100) return false;
+            try { new Intl.DateTimeFormat("en-US", { timeZone: zone }); return true; } catch { return false; }
+        }
+        function systemTimeZone() {
+            let zone = "UTC";
+            try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { /* keep UTC */ }
+            return isValidTimeZone(zone) ? zone : "UTC";
+        }
+        function resolveCalendarTimeZone(pref) {
+            return pref && pref !== "system" && isValidTimeZone(pref) ? pref : systemTimeZone();
+        }
+        function timeZoneFormatter(zone) {
+            let formatter = TIME_ZONE_FORMATTERS.get(zone);
+            if (formatter === undefined) {
+                formatter = new Intl.DateTimeFormat("en-US", {
+                    timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
+                    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+                });
+                TIME_ZONE_FORMATTERS.set(zone, formatter);
+            }
+            return formatter;
+        }
+        function zonedParts(date, zone = activeCalendarTimeZone || systemTimeZone()) {
+            const values = {};
+            for (const part of timeZoneFormatter(zone).formatToParts(date)) {
+                if (part.type !== "literal") values[part.type] = part.value;
+            }
+            return { year: Number(values.year), month: Number(values.month), day: Number(values.day), hour: Number(values.hour), minute: Number(values.minute), second: Number(values.second) };
+        }
+        /** 瞬时 → 所选时区的日历日 key。 */
+        function zonedDayKey(date, zone = activeCalendarTimeZone || systemTimeZone()) {
+            const parts = zonedParts(date, zone);
+            return parts.year + "-" + pad2(parts.month) + "-" + pad2(parts.day);
+        }
+        /** 瞬时 → 一个只承载「所选时区civil年月日」的本地 Date（用于标题/网格/比较）。 */
+        function civilDateOfInstant(date, zone = activeCalendarTimeZone || systemTimeZone()) {
+            const parts = zonedParts(date, zone);
+            return new Date(parts.year, parts.month - 1, parts.day);
+        }
+        function zonedMinutes(date, zone = activeCalendarTimeZone || systemTimeZone()) {
+            const parts = zonedParts(date, zone);
+            return parts.hour * 60 + parts.minute;
+        }
+        function zonedHhmm(date, zone = activeCalendarTimeZone || systemTimeZone()) {
+            const parts = zonedParts(date, zone);
+            return pad2(parts.hour) + ":" + pad2(parts.minute);
+        }
+        function calendarToday(zone = activeCalendarTimeZone || systemTimeZone()) {
+            return civilDateOfInstant(new Date(), zone);
+        }
+        /** 所选时区的「某天第几分钟」→ UTC 瞬时。两次迭代足够处理常见 DST 偏移。 */
+        function zonedTimeToInstant(day, minutes, zone = activeCalendarTimeZone || systemTimeZone()) {
+            const [year, month, date] = String(day).split("-").map(Number);
+            const desired = Date.UTC(year, month - 1, date, Math.floor(minutes / 60), minutes % 60, 0, 0);
+            let instant = desired;
+            for (let i = 0; i < 3; i += 1) {
+                const parts = zonedParts(new Date(instant), zone);
+                const actual = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second, 0);
+                const delta = desired - actual;
+                if (delta === 0) break;
+                instant += delta;
+            }
+            return new Date(instant);
+        }
+        function zonedDayStartIso(date, zone = activeCalendarTimeZone || systemTimeZone()) {
+            return isoOf(zonedTimeToInstant(dayKey(date), 0, zone));
+        }
+        let CALENDAR_TIME_ZONE_IDS;
+        function calendarTimeZoneIds() {
+            if (CALENDAR_TIME_ZONE_IDS !== undefined) return CALENDAR_TIME_ZONE_IDS;
+            let zones = [];
+            try { zones = Intl.supportedValuesOf("timeZone"); } catch { zones = ["UTC", "Asia/Shanghai", "Asia/Tokyo", "America/New_York", "America/Los_Angeles", "Europe/London", "Europe/Berlin", "Australia/Sydney"]; }
+            const unique = new Set(["UTC", ...zones.filter(isValidTimeZone)]);
+            CALENDAR_TIME_ZONE_IDS = [...unique].sort();
+            return CALENDAR_TIME_ZONE_IDS;
+        }
         function startOfDay(date) { return new Date(date.getFullYear(), date.getMonth(), date.getDate()); }
         function addDays(date, n) { return new Date(date.getFullYear(), date.getMonth(), date.getDate() + n); }
         function addMonths(date, n) { return new Date(date.getFullYear(), date.getMonth() + n, 1); }
@@ -471,7 +566,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
             return formatMonthTitle(from) + " " + from.getDate() + "–" + (to.getMonth() === from.getMonth() ? "" : (to.getMonth() + 1) + " 月 ") + to.getDate() + " 日";
         }
         function relativeDay(date) {
-            const diff = daysBetween(new Date(), date);
+            const diff = daysBetween(calendarToday(), date);
             if (diff === 0)
                 return t("day.today");
             if (diff === 1)
@@ -484,8 +579,8 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
             if (event.allDay)
                 return t("format.allday") + " · " + formatDay(startDate(event));
             const s = startDate(event), e = endDate(event);
-            const sameDay = dayKey(s) === dayKey(e);
-            return formatDay(s) + " " + hhmm(s) + "–" + (sameDay ? "" : formatDay(e) + " ") + hhmm(e);
+            const sameDay = zonedDayKey(s) === zonedDayKey(e);
+            return formatDay(civilDateOfInstant(s)) + " " + zonedHhmm(s) + "–" + (sameDay ? "" : formatDay(civilDateOfInstant(e)) + " ") + zonedHhmm(e);
         }
         function formatDuration(event) {
             if (event.allDay) {
@@ -568,15 +663,18 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                     days.push(d);
                 return days.length > 0 ? days : [from];
             }
-            const from = startOfDay(startDate(event)), to = startOfDay(endDate(event));
+            const from = civilDateOfInstant(startDate(event)), to = civilDateOfInstant(endDate(event));
             for (let d = from; d <= to; d = addDays(d, 1))
                 days.push(d);
             return days;
         }
         /** 先按日期排序，同一天内全天在前，再按开始时间。 */
+        function eventCivilDay(event) {
+            return event.allDay ? startOfDay(startDate(event)) : civilDateOfInstant(startDate(event));
+        }
         function sortForDisplay(events) {
             return events.slice().sort((a, b) => {
-                const day = startOfDay(startDate(a)) - startOfDay(startDate(b));
+                const day = eventCivilDay(a) - eventCivilDay(b);
                 if (day !== 0)
                     return day;
                 if (a.allDay !== b.allDay)
@@ -617,9 +715,9 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
         function slotFromEvent(event) {
             const start = startDate(event);
             const end = endDate(event);
-            const minutes = start.getHours() * 60 + start.getMinutes();
+            const minutes = event.allDay ? 0 : zonedMinutes(start);
             const durationMinutes = Math.max(RESIZE_MIN_MINUTES, Math.round((end - start) / 60000));
-            return { dayKey: dayKey(start), minutes, durationMinutes, allDay: event.allDay === true };
+            return { dayKey: event.allDay ? dayKey(start) : zonedDayKey(start), minutes, durationMinutes, allDay: event.allDay === true };
         }
         /**
          * 槽位 + 位移 → 新槽位。
@@ -659,8 +757,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
         }
         /** 槽位 → 提交给服务器的 start/end（本地墙钟换算成 UTC 秒级 ISO）。 */
         function rangeOfSlot(slot) {
-            const start = new Date(slot.dayKey + "T00:00:00");
-            start.setMinutes(slot.minutes);
+            const start = zonedTimeToInstant(slot.dayKey, slot.minutes);
             const end = new Date(start.getTime() + slot.durationMinutes * 60000);
             return { start: isoOf(start), end: isoOf(end) };
         }
@@ -702,7 +799,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 title: event.summary,
                 onClick: (e) => { e.stopPropagation(); onClick(event); }
             },
-                event.allDay ? null : h("span", { className: "t" }, hhmm(startDate(event))),
+                event.allDay ? null : h("span", { className: "t" }, zonedHhmm(startDate(event))),
                 h("span", null, event.summary)
             );
         }
@@ -723,7 +820,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
             },
                 h("button", { type: "button", className: styles.rowTrigger, onClick: () => onClick(event) },
                     h("span", { className: "dsh-pixel-cursor", "aria-hidden": "true" }, "▶"),
-                    h("span", { className: styles["dshc-time"] }, event.allDay ? t("format.allday") : (hhmm(startDate(event)) + "–" + hhmm(endDate(event)))),
+                    h("span", { className: styles["dshc-time"] }, event.allDay ? t("format.allday") : (zonedHhmm(startDate(event)) + "–" + zonedHhmm(endDate(event)))),
                     h("span", { className: styles["dshc-main"] },
                         h("span", { className: styles["dshc-name"] }, event.summary),
                         meta.length > 0 ? h("span", { className: styles["dshc-meta"] }, meta.join(" · ")) : null
@@ -738,7 +835,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
         function MonthView(props) {
             const { anchor, events, onPick, onCreateAt, conflicted, canCreate = true } = props;
             const days = monthGridDays(anchor);
-            const today = dayKey(new Date());
+            const today = dayKey(calendarToday());
             const byDay = {};
             for (const event of events) {
                 for (const day of daysOfEvent(event)) {
@@ -796,7 +893,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
          *      按渲染闭包挂/摘会出现「摘不掉 → 卸载后 pointerup 替用户提交一次改期」。
          */
         function WeekView(props) {
-            const { anchor, events, onPick, onCreateAt, onReschedule, conflicted, canCreate = true } = props;
+            const { anchor, events, onPick, onCreateAt, onReschedule, conflicted, canCreate = true, weekStartHour = 8 } = props;
             /** 示例模式下没有 onReschedule：不做改期，也不显示拖拽提示。 */
             const canEdit = typeof onReschedule === "function";
             const HOUR_PX = 44;
@@ -804,17 +901,20 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
             const days = [];
             for (let i = 0; i < 7; i++)
                 days.push(addDays(start, i));
-            const today = dayKey(new Date());
+            const today = dayKey(calendarToday());
             const allDay = sortForDisplay(events.filter((e) => e.allDay));
             const timed = events.filter((e) => !e.allDay);
-            // 默认落在 07:00：半夜那几格基本没人看，但需要时还能往上滚（不裁剪任何事件）。
+            // 设置里的起始小时；等一帧再滚，避免首屏内容还没撑开高度时 scrollTop 被钳回 0。
             const scroller = useRef(null);
             useEffect(() => {
                 const node = scroller.current;
                 if (node === null || node === undefined)
-                    return;
-                node.scrollTop = 7 * HOUR_PX;
-            }, [dayKey(anchor)]);
+                    return undefined;
+                const apply = () => { node.scrollTop = Math.max(0, Math.min(23, weekStartHour)) * HOUR_PX; };
+                apply();
+                const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame(apply) : 0;
+                return () => { if (raf !== 0 && typeof cancelAnimationFrame === "function") cancelAnimationFrame(raf); };
+            }, [dayKey(anchor), weekStartHour]);
             /** 拖拽位置放 ref：每帧 setState 会让整棵树重渲染，拖动会顿。 */
             const dragRef = useRef(null);
             const suppressClick = useRef(false);
@@ -1053,7 +1153,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 const laneStyle = (lane) => ({ left: "calc(" + (lane * (100 / laneCount)) + "% + 2px)", width: "calc(" + (100 / laneCount) + "% - 4px)" });
                 const blocks = placed.map(({ event, lane }) => {
                     const from = startDate(event), to = endDate(event);
-                    const top = (from.getHours() * 60 + from.getMinutes()) * (HOUR_PX / 60);
+                    const top = zonedMinutes(from) * (HOUR_PX / 60);
                     const height = Math.max(18, ((to - from) / 60000) * (HOUR_PX / 60));
                     const dragging = ghost !== null && ghost.uid === event.uid;
                     const movable = canEdit && event.readOnly !== true;
@@ -1064,7 +1164,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                         "data-uid": event.uid,
                         className: clsx(styles["dshc-slot"], eventClass(event), movable && styles.movable, dragging && styles.dragging, conflicted?.has(event) && styles.conflicted),
                         style: Object.assign({ top: top + "px", height: height + "px" }, laneStyle(lane)),
-                        title: event.summary + " " + hhmm(from) + "\u2013" + hhmm(to) + (movable ? " · " + t("drag.moveTitle") : ""),
+                        title: event.summary + " " + zonedHhmm(from) + "\u2013" + zonedHhmm(to) + (movable ? " · " + t("drag.moveTitle") : ""),
                         onPointerDown: (e) => beginDrag(event, e, "move"),
                         onKeyDown: (e) => onKeyDown(event, e),
                         onClick: (clickEvent) => {
@@ -1076,7 +1176,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                             }
                             onPick(event);
                         }
-                    }, h("div", { className: styles["dshc-slot-title"] }, event.summary), h("div", { className: styles["dshc-slot-time"] }, hhmm(from) + "\u2013" + hhmm(to)), movable ? h("div", { className: styles["dshc-resize"], title: t("drag.resizeTitle"), onPointerDown: (e) => { e.stopPropagation(); beginDrag(event, e, "resize"); } }) : null);
+                    }, h("div", { className: styles["dshc-slot-title"] }, event.summary), h("div", { className: styles["dshc-slot-time"] }, zonedHhmm(from) + "\u2013" + zonedHhmm(to)), movable ? h("div", { className: styles["dshc-resize"], title: t("drag.resizeTitle"), onPointerDown: (e) => { e.stopPropagation(); beginDrag(event, e, "resize"); } }) : null);
                 });
                 const ghostBlock = ghost !== null && ghost.slot.dayKey === key
                     ? h("div", {
@@ -1088,7 +1188,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 const hourSlots = canCreate ? Array.from({ length: 24 }, (_, hour) => h("button", {
                     key: hour, type: "button", className: styles.hourSlot, "data-hour": hour,
                     "aria-label": formatDay(day, { withYear: true }) + " " + pad2(hour) + ":00 · " + t("action.new"),
-                    tabIndex: hour === 7 ? 0 : -1,
+                    tabIndex: hour === weekStartHour ? 0 : -1,
                     onClick: () => {
                         if (suppressClick.current) { suppressClick.current = false; return; }
                         onCreateAt(day, hour);
@@ -1125,7 +1225,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
             const groups = [];
             const index = {};
             for (const event of sortForDisplay(events)) {
-                const day = startOfDay(startDate(event));
+                const day = eventCivilDay(event);
                 const key = dayKey(day);
                 if (index[key] === undefined) {
                     index[key] = groups.length;
@@ -1149,17 +1249,15 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
         /** 去掉毫秒：后端的 assertIsoTime 只认秒级 ISO，浏览器 toISOString 带 .000Z。 */
         function isoOf(date) { return date.toISOString().replace(/\.\d{3}Z$/, "Z"); }
         function rangeOf(view, anchor) {
+            const civilRange = (from, days) => ({ start: zonedDayStartIso(from), end: zonedDayStartIso(addDays(from, days)) });
             if (view === "week") {
                 const from = startOfWeek(anchor);
-                return { start: isoOf(from), end: isoOf(addDays(from, 7)) };
+                return civilRange(from, 7);
             }
-            if (view === "agenda") {
-                const from = startOfDay(new Date());
-                return { start: isoOf(from), end: isoOf(addDays(from, 30)) };
-            }
+            if (view === "agenda")
+                return civilRange(calendarToday(), 30);
             const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
-            const from = startOfWeek(first);
-            return { start: isoOf(from), end: isoOf(addDays(from, 42)) };
+            return civilRange(startOfWeek(first), 42);
         }
         /** 示例数据：只在「没配置」或用户主动点「查看示例」时用，不冒充真实日历。 */
         function demoEvents() {
@@ -1210,9 +1308,9 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 uid: event.uid,
                 isSeries: isRecurring(event),
                 summary: event.summary || "",
-                date: dayKey(s),
-                startTime: pad2(s.getHours()) + ":" + pad2(s.getMinutes()),
-                endTime: pad2(e.getHours()) + ":" + pad2(e.getMinutes()),
+                date: allDay ? dayKey(s) : zonedDayKey(s),
+                startTime: allDay ? pad2(s.getHours()) + ":" + pad2(s.getMinutes()) : zonedHhmm(s),
+                endTime: allDay ? pad2(e.getHours()) + ":" + pad2(e.getMinutes()) : zonedHhmm(e),
                 allDay,
                 location: event.location || "",
                 description: event.description || "",
@@ -1226,8 +1324,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
         function draftAt(date, hour) {
             const d = date || new Date();
             if (typeof hour === "number") {
-                const start = startOfDay(d);
-                start.setHours(hour);
+                const start = zonedTimeToInstant(dayKey(d), hour * 60);
                 return draftOfEvent({ start: isoOf(start), end: isoOf(new Date(+start + 3600000)), allDay: false });
             }
             return {
@@ -1284,8 +1381,12 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
             }
             else {
                 if (!/^\d{2}:\d{2}$/.test(draft.startTime || '') || !/^\d{2}:\d{2}$/.test(draft.endTime || '')) throw new Error(calendarText('请补全起止时间','Complete the start and end times'));
-                const start = new Date(draft.date + "T" + (draft.startTime || "00:00") + ":00");
-                const end = new Date(draft.date + "T" + (draft.endTime || "00:00") + ":00");
+                const minutesOf = (value) => {
+                    const [hours, minutes] = String(value || "00:00").split(":").map(Number);
+                    return hours * 60 + minutes;
+                };
+                const start = zonedTimeToInstant(draft.date, minutesOf(draft.startTime));
+                const end = zonedTimeToInstant(draft.date, minutesOf(draft.endTime));
                 const source = draft.sourceRange, sameDate = source && source.date === draft.date;
                 fields.start = sameDate && source.startTime === draft.startTime ? source.start : isoOf(start);
                 fields.end = sameDate && source.endTime === draft.endTime ? source.end : isoOf(end);
@@ -1863,8 +1964,12 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             const workbench = props.workbench === true;
             const workspaceId = useId();
             const viewId = useId();
+            const [timeZonePref] = useCalendarPreference(CALENDAR_TIMEZONE_KEY, loadCalendarTimeZone, CALENDAR_TIMEZONE_EVENT);
+            const [weekStartHour] = useCalendarPreference(CALENDAR_WEEK_START_KEY, loadCalendarWeekStartHour, CALENDAR_WEEK_START_EVENT);
+            const timeZone = resolveCalendarTimeZone(timeZonePref);
+            activeCalendarTimeZone = timeZone;
             const [view, setView] = useState(loadStoredView);
-            const [anchor, setAnchor] = useState(() => new Date());
+            const [anchor, setAnchor] = useState(() => calendarToday());
             const [showCalendar, setShowCalendar] = useState(true);
             const [hiddenCalendars, setHiddenCalendars] = useState(() => new Set());
             const toggleCalendar = id => setHiddenCalendars(previous => {
@@ -1988,7 +2093,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     setConfigured(true); }); // 状态都问不到时按「已配置」处理，让错误条去解释
                 return () => { alive = false; };
             }, [reloadToken]);
-            const range = useMemo(() => rangeOf(view, anchor), [view, anchor.getFullYear(), anchor.getMonth(), anchor.getDate()]);
+            const range = useMemo(() => rangeOf(view, anchor), [view, timeZone, anchor.getFullYear(), anchor.getMonth(), anchor.getDate()]);
             const data = useCalendarData(range, reloadToken, demo, configured);
             const reload = () => setReloadToken((n) => n + 1);
             /** 渲染用的事件：把乐观改期叠加在服务器数据之上。 */
@@ -2292,7 +2397,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 items: VIEWS.map(value => ({ value, label: t("view." + value) })), value: view, onChange: selectView
             });
             const period = h("div", { className: styles.period },
-                view !== "agenda" ? h(Btn, { onClick: () => setAnchor(new Date()) }, t("action.today")) : null,
+                view !== "agenda" ? h(Btn, { onClick: () => setAnchor(calendarToday()) }, t("action.today")) : null,
                 view !== "agenda" ? h(IconButton, { icon: "left", label: t("action.prev"), onClick: () => step(-1) }) : null,
                 view !== "agenda" ? h(IconButton, { icon: "right", label: t("action.next"), onClick: () => step(1) }) : null,
                 h("strong", { className: styles["dshc-monthhead"], "data-dsh-serif": "" }, title)
@@ -2402,7 +2507,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     onChange: next => next === "availability" ? showAvailability() : setTool(next)
                 }),
                 h("div", { className: clsx(styles.topActions, "dsh-header-actions") },
-                    h("span", { className: styles.zone }, Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"),
+                    h("span", { className: styles.zone, title: timeZone }, timeZone),
                     h(Btn, {
                         ref: triggerRef,
                         variant: "ghost",
@@ -2440,7 +2545,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 }
                 const calendarProps = { anchor, events: visibleEvents, conflicted, onPick: openEvent, onCreateAt: createAt, canCreate: !readOnly };
                 const calendar = view === "week"
-                    ? h(WeekView, { ...calendarProps, onReschedule: demo || readOnly ? undefined : reschedule })
+                    ? h(WeekView, { ...calendarProps, weekStartHour, onReschedule: demo || readOnly ? undefined : reschedule })
                     : view === "agenda" ? h(AgendaView, calendarProps) : h(MonthView, calendarProps);
                 const message = !demo && !calendarVisible
                     ? calendarText("当前日历已隐藏。", "The connected calendar is hidden.")
@@ -2481,7 +2586,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                         readOnly,
                         configured,
                         demo,
-                        onJumpToday: () => setAnchor(new Date()),
+                        onJumpToday: () => setAnchor(calendarToday()),
                         onOpenEvent: openEvent,
                         onReviewConflicts: reviewConflicts,
                         onCreate: startDraft

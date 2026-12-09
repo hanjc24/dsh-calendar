@@ -149,7 +149,7 @@ test('拖拽接线：监听器一次注册/卸载摘净、视口坐标判列、r
   assert.match(src, /requestAnimationFrame\(stepAutoScroll\)/, '边缘滚动用 rAF 持续滚');
   assert.match(src, /applyPreviewAt\(autoScroll\.current\.x, y, drag\)/, '滚动后重算落点');
   assert.match(src, /stopAutoScroll\(\);\s*\n\s*const drag = dragRef\.current;/, '结束拖动要停掉 rAF');
-  assert.match(src, /node\.scrollTop = 7 \* HOUR_PX/, '周视图默认 07:00');
+  assert.match(src, /node\.scrollTop = Math\.max\(0, Math\.min\(23, weekStartHour\)\) \* HOUR_PX/, '周视图按设置的小时起滚，默认 08:00');
   assert.match(src, /const moveQueue = useRef\(\{\}\)/, '每个 uid 一个串行队列');
   assert.match(src, /if \(range\.start === shown\.start && range\.end === shown\.end\)\s*return;/, '无效位移不发请求');
   assert.match(src, /AbortSignal\.timeout\(API_TIMEOUT_MS\)/, '请求要有超时');

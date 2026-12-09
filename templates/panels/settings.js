@@ -26,7 +26,11 @@ function CalendarSettingsSection({ close } = {}) {
     const [dshFont, setDshFont] = useDshFont(React);
     const [layout, setLayout] = useCalendarPreference(CALENDAR_LAYOUT_KEY, loadCalendarLayout, CALENDAR_LAYOUT_EVENT);
     const [palette, setPalette] = useCalendarPreference(CALENDAR_PALETTE_KEY, loadCalendarPalette, CALENDAR_PALETTE_EVENT);
+    const [timeZone, setTimeZone] = useCalendarPreference(CALENDAR_TIMEZONE_KEY, loadCalendarTimeZone, CALENDAR_TIMEZONE_EVENT);
+    const [weekStartHour, setWeekStartHour] = useCalendarPreference(CALENDAR_WEEK_START_KEY, loadCalendarWeekStartHour, CALENDAR_WEEK_START_EVENT);
     const dark = useCalendarDarkMode(true);
+    const zones = calendarTimeZoneIds();
+    const zoneOptions = timeZone === "system" || zones.includes(timeZone) ? zones : [timeZone, ...zones];
     const lang = UI_LANG;
     const layoutOptions = calendarLayoutOptions();
     const resetAppearance = () => {
@@ -47,6 +51,34 @@ function CalendarSettingsSection({ close } = {}) {
                 className: styles.settingsAction,
                 onClick: () => openCalendarWorkbench(close)
             }, t("settings.open"))
+        ),
+        h("div", { className: styles.settingsGroup },
+            h("div", { className: styles.settingsGroupHead },
+                h("h2", { className: styles.settingsGroupTitle }, t("settings.timeTitle")),
+                h("p", { className: styles.settingsGroupHint }, t("settings.timeHint"))
+            ),
+            h("div", { className: styles.settingsRow },
+                h("label", { className: styles.settingsRowLabel, htmlFor: "dsh-calendar-timezone" }, t("settings.timeZoneLabel")),
+                h("select", {
+                    id: "dsh-calendar-timezone",
+                    className: styles.settingsSelect,
+                    value: timeZone,
+                    onChange: event => setTimeZone(event.target.value)
+                },
+                    h("option", { value: "system" }, t("settings.timeZoneSystem") + " · " + systemTimeZone()),
+                    zoneOptions.map(zone => h("option", { key: zone, value: zone }, zone))
+                )
+            ),
+            h("div", { className: styles.settingsRow },
+                h("label", { className: styles.settingsRowLabel, htmlFor: "dsh-calendar-week-start" }, t("settings.weekStartLabel")),
+                h("select", {
+                    id: "dsh-calendar-week-start",
+                    className: styles.settingsSelect,
+                    value: String(weekStartHour),
+                    onChange: event => setWeekStartHour(Number(event.target.value))
+                }, Array.from({ length: 24 }, (_, hour) => h("option", { key: hour, value: String(hour) }, pad2(hour) + ":00"))),
+                h("p", { className: styles.settingsHint }, t("settings.weekStartHint"))
+            )
         ),
         h("div", { className: styles.settingsGroup },
             h("div", { className: styles.settingsGroupHead },

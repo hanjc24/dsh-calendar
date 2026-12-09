@@ -319,6 +319,38 @@ test('重复日程：拖动被挡住（不做重锚系列起点的危险写入�
   assert.match(inner, /if \(isRecurring\(event\)\) \{\s*notify\(t\("move\.recurringUnsupported"\)\);\s*return;\s*\}/, '面板层必须拦住重复日程');
 });
 
+test('display timezone groups an instant into the selected civil day', async () => {
+  const { react, reactDomClient, components, win } = await setup();
+  const event = { uid: 'tz-edge', summary: 'TZ edge', start: '2026-12-09T23:30:00Z', end: '2026-12-10T00:30:00Z', allDay: false };
+  win.fetch = async (url, init) => {
+    const body = init && init.body ? JSON.parse(String(init.body)) : {};
+    const value = body.action === 'connection'
+      ? { configured: true, provider: 'custom', caldavUrl: 'https://example.test/dav', username: 'u' }
+      : { count: 1, start: '', end: '', events: [event] };
+    return { ok: true, status: 200, json: async () => ({ ok: true, value }) };
+  };
+  globalThis.fetch = win.fetch;
+  win.localStorage.setItem('dsh-calendar:timezone', 'America/New_York');
+  const { container, root } = await render(react, reactDomClient, react.createElement(components.CalendarPanel, {}));
+  try {
+    let chip = null;
+    for (let i = 0; i < 40 && !chip; i++) {
+      await react.act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+      chip = [...container.querySelectorAll('.dshc-chip')].find(node => node.textContent.includes('TZ edge'));
+    }
+    assert.ok(chip, 'event chip renders');
+    const day9 = container.querySelector('.dshc-cell[aria-label^="2026 年 12 月 9 日"]');
+    const day10 = container.querySelector('.dshc-cell[aria-label^="2026 年 12 月 10 日"]');
+    assert.ok(day9 && day10, 'month grid exposes both civil days');
+    assert.ok(day9.textContent.includes('TZ edge'), '23:30Z is 18:30 on Dec 9 in New York');
+    assert.equal(day10.textContent.includes('TZ edge'), false, 'the event must not stay on the browser-local Dec 10');
+    assert.equal(day9.querySelector('.dshc-chip').textContent.includes('18:30'), true, 'chip clock uses New York time');
+  } finally {
+    await react.act(async () => root.unmount());
+    win.close();
+  }
+});
+
 test('Esc 分层关闭：先关新建表单，面板还在', async () => {
   const { react, reactDomClient, components, win } = await setup();
   const { container } = await render(react, reactDomClient, react.createElement(components.CalendarPanel, { compact: true }));

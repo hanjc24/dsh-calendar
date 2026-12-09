@@ -44,10 +44,10 @@ function formatAvailabilityShareSummary(slots, { durationMinutes, zone, lang }) 
 function AvailabilityPanel({ anchor, onChoose, onClose, onBusy }) {
     const formId = typeof useId === "function" ? useId() : "dshc-avail";
     const text = calendarText;
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    const zone = activeCalendarTimeZone || systemTimeZone();
     const [form, setForm] = useState(() => {
-        const now = new Date();
-        const start = anchor > now ? anchor : now;
+        const today = calendarToday();
+        const start = anchor > today ? anchor : today;
         return {
             from: dayKey(start), to: dayKey(addDays(start, 6)),
             durationMinutes: "60", workStart: "09:00", workEnd: "18:00",
@@ -127,10 +127,9 @@ function AvailabilityPanel({ anchor, onChoose, onClose, onBusy }) {
         setError("");
         setResult(null);
         try {
-            const start = new Date(form.from + "T00:00:00");
-            const end = new Date(form.to + "T00:00:00");
-            end.setDate(end.getDate() + 1);
-            if (dayKey(new Date()) === form.from) start.setTime(Math.max(start.getTime(), Date.now()));
+            let start = zonedTimeToInstant(form.from, 0, zone);
+            const end = zonedTimeToInstant(dayKey(addDays(new Date(form.to + "T00:00:00"), 1)), 0, zone);
+            if (dayKey(calendarToday(zone)) === form.from) start = new Date(Math.max(start.getTime(), Date.now()));
             const value = await api("availability", {
                 start: start.toISOString(), end: end.toISOString(), timeZone: zone,
                 durationMinutes: Number(form.durationMinutes), workStart: form.workStart,

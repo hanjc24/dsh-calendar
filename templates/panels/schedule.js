@@ -36,7 +36,7 @@ function MiniCalendar({ anchor, onPick }) {
     const grid = useRef(null);
     const month = browsed?.anchor === anchor ? browsed.month : anchor;
     const days = monthGridDays(month);
-    const today = dayKey(new Date());
+    const today = dayKey(calendarToday());
     const selected = dayKey(anchor);
     const monthFocus = days.findIndex(day => dayKey(day) === selected);
     const [focused, setFocused] = useState("");

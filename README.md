@@ -4,7 +4,7 @@
 
 > **看清今日日程、精准找空档，并在冲突核对后安全写入 CalDAV 日历。**
 
-DeepSeek Harness（`>=0.2.2-rc.3`）原生日历工作台：默认 **DSH 原生**布局搭配顶部**今日聚焦条**；布局、13 套设计风格与 8 套字体搭配在「设置 → 日历」里切换。
+DeepSeek Harness（`>=0.2.2-rc.3`）原生日历工作台：默认 **DSH 原生**布局搭配顶部**今日聚焦条**；显示时区、周视图起始小时、布局、13 套设计风格与 8 套字体搭配在「设置 → 日历」里切换。
 
 [![npm](https://img.shields.io/npm/v/dsh-calendar)](https://www.npmjs.com/package/dsh-calendar) [![downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-downloads.svg)](https://www.npmjs.com/package/dsh-calendar) [![total downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-total-downloads.svg)](https://www.npmjs.com/package/dsh-calendar)
 

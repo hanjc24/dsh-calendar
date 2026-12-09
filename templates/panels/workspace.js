@@ -1,6 +1,10 @@
 const CALENDAR_LAYOUT_KEY = "dsh-calendar:layout";
 const CALENDAR_LAYOUT_EVENT = "dsh-calendar:layout-change";
 const CALENDAR_PALETTE_EVENT = "dsh-calendar:palette-change";
+const CALENDAR_TIMEZONE_KEY = "dsh-calendar:timezone";
+const CALENDAR_TIMEZONE_EVENT = "dsh-calendar:timezone-change";
+const CALENDAR_WEEK_START_KEY = "dsh-calendar:week-start-hour";
+const CALENDAR_WEEK_START_EVENT = "dsh-calendar:week-start-change";
 const CALENDAR_RAIL_KEY = "dsh-calendar:rail-width";
 const RAIL_MIN_WIDTH = 180;
 const RAIL_MAX_WIDTH = 360;
@@ -17,7 +21,10 @@ function readCalendarPreference(key) {
 }
 
 function calendarPreferenceEvent(key) {
-    return key === CALENDAR_LAYOUT_KEY ? CALENDAR_LAYOUT_EVENT : CALENDAR_PALETTE_EVENT;
+    if (key === CALENDAR_LAYOUT_KEY) return CALENDAR_LAYOUT_EVENT;
+    if (key === CALENDAR_TIMEZONE_KEY) return CALENDAR_TIMEZONE_EVENT;
+    if (key === CALENDAR_WEEK_START_KEY) return CALENDAR_WEEK_START_EVENT;
+    return CALENDAR_PALETTE_EVENT;
 }
 
 function storeCalendarPreference(key, value) {
@@ -51,6 +58,18 @@ function loadCalendarLayout() {
     return Object.hasOwn(LAYOUT_CLASSES, layout) ? layout : "native";
 }
 
+function loadCalendarTimeZone() {
+    const raw = readCalendarPreference(CALENDAR_TIMEZONE_KEY);
+    return raw && raw !== "system" && isValidTimeZone(raw) ? raw : "system";
+}
+
+function loadCalendarWeekStartHour() {
+    const stored = readCalendarPreference(CALENDAR_WEEK_START_KEY);
+    if (stored === null || stored === "") return 8;
+    const raw = Number(stored);
+    return Number.isInteger(raw) && raw >= 0 && raw <= 23 ? raw : 8;
+}
+
 function calendarLayoutOptions() {
     return [
         { id: "native", label: calendarText("DSH 原生", "DSH native"), shortLabel: calendarText("原生", "Native") },
@@ -71,18 +90,19 @@ function formatCountdownBadge(event, now) {
     const hours = Math.floor(mins / 60);
     const rem = mins % 60;
     if (hours < 24) return calendarText(rem > 0 ? hours + "h" + rem + "m 后" : hours + " 小时后", rem > 0 ? "in " + hours + "h " + rem + "m" : "in " + hours + "h");
-    const days = Math.max(1, daysBetween(now, startDate(event)));
+    const days = Math.max(1, daysBetween(calendarToday(), eventCivilDay(event)));
     return calendarText(days + " 天后", "in " + days + "d");
 }
 
 function TodayFocusRibbon({ events, conflicts, canCreate, readOnly = false, configured, demo, onJumpToday, onOpenEvent, onReviewConflicts, onCreate }) {
     const now = new Date();
+    const today = calendarToday();
     const todayText = UI_LANG === "en"
-        ? now.toLocaleDateString("en-US", { month: "short", day: "numeric", weekday: "short" })
-        : (now.getMonth() + 1) + "月" + now.getDate() + "日 周" + WEEKDAYS_ZH[isoWeekday(now) - 1];
+        ? today.toLocaleDateString("en-US", { month: "short", day: "numeric", weekday: "short" })
+        : (today.getMonth() + 1) + "月" + today.getDate() + "日 周" + WEEKDAYS_ZH[isoWeekday(today) - 1];
     const upcoming = sortForDisplay(events).filter(ev => {
         if (ev.status?.toUpperCase() === "CANCELLED") return false;
-        if (ev.allDay) return dayKey(endDate(ev)) > dayKey(now);
+        if (ev.allDay) return dayKey(endDate(ev)) > zonedDayKey(now);
         return endDate(ev).getTime() > now.getTime();
     });
     const nextEvent = upcoming[0] || null;
@@ -113,7 +133,7 @@ function TodayFocusRibbon({ events, conflicts, canCreate, readOnly = false, conf
         },
             h("span", { className: styles.focusNextTag }, calendarText("下一场", "Next")),
             h("span", { className: styles.focusNextTitle }, nextEvent.summary),
-            h("span", { className: styles.focusCountdown }, (nextEvent.allDay ? "" : hhmm(startDate(nextEvent)) + " · ") + formatCountdownBadge(nextEvent, now))
+            h("span", { className: styles.focusCountdown }, (nextEvent.allDay ? "" : zonedHhmm(startDate(nextEvent)) + " · ") + formatCountdownBadge(nextEvent, now))
         ) : h("div", { className: styles.focusClearPill },
             h("span", null, demo ? calendarText("示例日历 · 今日余下时间空闲", "Sample · Clear ahead") : configured === false ? calendarText("连接日历后自动显示下一场日程", "Connect calendar to track upcoming events") : calendarText("今日余下时间空闲", "Clear schedule ahead"))
         ),

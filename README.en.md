@@ -4,7 +4,7 @@
 
 > **Inspect schedules, find open slots, and verify conflicts before writing to CalDAV calendars.**
 
-Native calendar workbench for DeepSeek Harness (`>=0.2.2-rc.3`): opens in the **DSH native** layout with a live **Today Focus Ribbon**; layouts, 13 visual styles and 8 font pairings switch from Settings → Calendar.
+Native calendar workbench for DeepSeek Harness (`>=0.2.2-rc.3`): opens in the **DSH native** layout with a live **Today Focus Ribbon**; display timezone, week start hour, layouts, 13 visual styles and 8 font pairings switch from Settings → Calendar.
 
 [![npm](https://img.shields.io/npm/v/dsh-calendar)](https://www.npmjs.com/package/dsh-calendar) [![downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-downloads.svg)](https://www.npmjs.com/package/dsh-calendar) [![total downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-total-downloads.svg)](https://www.npmjs.com/package/dsh-calendar)
 

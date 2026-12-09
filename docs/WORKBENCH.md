@@ -6,17 +6,17 @@ Calendar workbench with clearer date navigation, views and event editing.
 
 ## 使用 / Use
 
-更新插件并重启 DSH，在原生左侧栏打开工作台；没有固定时可在“更多”中找到。设置里的「日历」入口保留为工作台入口与外观设置。侧栏排序和固定由 DSH 管理。
+更新插件并重启 DSH，在原生左侧栏打开工作台；没有固定时可在“更多”中找到。设置里的「日历」入口保留为工作台入口、时间与视图设置（显示时区、周视图起始小时）与外观设置。侧栏排序和固定由 DSH 管理。
 
-Update the plugin, restart DSH and open its native sidebar panel (or More if it is not pinned). The Calendar entry in Settings holds the workbench entry and its appearance settings. DSH owns sidebar order and pinning.
+Update the plugin, restart DSH and open its native sidebar panel (or More if it is not pinned). The Calendar entry in Settings holds the workbench entry, time & view settings (display timezone, week start hour) and appearance settings. DSH owns sidebar order and pinning.
 
 界面跟随宿主中英文和深浅色，保留日程原文。日程侧栏提供迷你月历、当前 CalDAV 日历的显隐、冲突摘要和插件更新。窄窗口中侧栏上移，周网格可横向滚动。删除日程前需确认。
 
 The UI follows the host language and theme and shows event text as entered. The schedule sidebar contains the mini calendar, visibility for the connected CalDAV calendar, conflicts, and plugin updates. In narrow windows the sidebar moves above the calendar and the week grid scrolls horizontally. Deleting an event requires confirmation.
 
-工作台默认使用 **DSH 原生**布局，可在「设置 → 日历 → 外观」切换 DSH 原生、Arc 浮岛、Raycast 聚光和 Bento 卡片四种布局，以及 13 套设计风格、4 套事件配色与 8 套字体搭配（默认跟随宿主）。日历画布上方常驻紧凑的**今日聚焦条**（今日日期徽章、下一场日程倒计时、无冲突/冲突指示与 `+ 快速新建` 胶囊）。工作台内置 3 步交互式「? 引导」导览。拖动侧栏分隔条或聚焦后按左右键调整宽度。浏览器会记住布局、风格、配色和侧栏宽度。焦点在工作台内时，`Ctrl/⌘ + Shift + K` 打开可搜索的快捷操作，`W`、`M`、`A` 切换周、月、议程，`N` 新建，`F` 查找空闲。
+工作台默认使用 **DSH 原生**布局，可在「设置 → 日历 → 外观」切换 DSH 原生、Arc 浮岛、Raycast 聚光和 Bento 卡片四种布局，以及 13 套设计风格、4 套事件配色与 8 套字体搭配（默认跟随宿主）。日历画布上方常驻紧凑的**今日聚焦条**（今日日期徽章、下一场日程倒计时、无冲突/冲突指示与 `+ 快速新建` 胶囊）。工作台内置 3 步交互式「? 引导」导览。拖动侧栏分隔条或聚焦后按左右键调整宽度。浏览器会记住布局、风格、配色、时区、周起始小时和侧栏宽度。焦点在工作台内时，`Ctrl/⌘ + Shift + K` 打开可搜索的快捷操作，`W`、`M`、`A` 切换周、月、议程，`N` 新建，`F` 查找空闲。
 
-The workbench uses the **DSH native** layout by default; Settings → Calendar → Appearance switches DSH Native, Arc Floating, Raycast Spotlight, or Bento Cards, plus 13 visual styles, 4 event palettes and 8 font pairings (host font by default). A compact **Today Focus Ribbon** stays above the calendar canvas (today's date badge, next-event countdown, conflict indicator, and `+ Quick event` pill), and a 3-step interactive `? Tour` walks through the workbench. Drag the sidebar separator or focus it and use the arrow keys to resize. The browser remembers the layout, style, palette, and width. With focus inside the workbench, `Ctrl/⌘ + Shift + K` opens searchable actions, `W`, `M`, and `A` switch views, `N` creates a draft, and `F` finds free time.
+The workbench uses the **DSH native** layout by default; Settings → Calendar → Appearance switches DSH Native, Arc Floating, Raycast Spotlight, or Bento Cards, plus 13 visual styles, 4 event palettes and 8 font pairings (host font by default). A compact **Today Focus Ribbon** stays above the calendar canvas (today's date badge, next-event countdown, conflict indicator, and `+ Quick event` pill), and a 3-step interactive `? Tour` walks through the workbench. Drag the sidebar separator or focus it and use the arrow keys to resize. The browser remembers the layout, style, palette, timezone, week start hour, and width. With focus inside the workbench, `Ctrl/⌘ + Shift + K` opens searchable actions, `W`, `M`, and `A` switch views, `N` creates a draft, and `F` finds free time.
 
 ## 源码 / Source
 

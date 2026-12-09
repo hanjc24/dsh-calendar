@@ -24,8 +24,8 @@ function EventForm({ draft, events, onCancel, onSubmit, busy, error, source, ori
         id: formId + "-" + key, value: form[key], onChange: event => patch({ [key]: event.target.value }), ...props
     }));
     const formatter = useMemo(() => new Intl.DateTimeFormat(UI_LANG === "en" ? "en-US" : "zh-CN", {
-        year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "shortOffset"
-    }), [UI_LANG]);
+        timeZone: activeCalendarTimeZone || systemTimeZone(), year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "shortOffset"
+    }), [UI_LANG, activeCalendarTimeZone]);
     const resolvedTime = form.sourceRange && !form.allDay && pseudo ? h("p", { className: styles.draftHint, role: "note" },
         calendarText("实际时段：", "Resolved time: ") +
         [pseudo.start, pseudo.end].map(iso => formatter.format(new Date(iso))).join(" — ") +

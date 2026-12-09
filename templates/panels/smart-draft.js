@@ -68,7 +68,7 @@ function CalendarDraftInput({ onFill, onBusy }) {
             controller.signal.throwIfAborted();
             const fields = await api("suggest", {
                 provider: chosen.provider, model: chosen.model, text: input, image,
-                timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
+                timeZone: activeCalendarTimeZone || systemTimeZone()
             }, controller.signal, DSH_CALENDAR_DRAFT_ROUTE);
             if (!controller.signal.aborted) onFill(fields);
         } catch (reason) {
