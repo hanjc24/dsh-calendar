@@ -38,12 +38,20 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "nav.title": "日历",
                 "section.title": "日历",
                 "section.intro": "在左侧栏的「日历」工作台里查看和编辑日程：月/周/议程三种视图，点一下就能改时间、换标题、加重复规则。",
-                "settings.hint": "日程的查看、编辑和 CalDAV 连接都在左侧栏的「日历」工作台中完成。",
-                "settings.cardTitle": "日历工作台",
-                "settings.cardHint": "打开后可在连接设置里配置账号。",
+                "settings.hint": "日程的查看与编辑在左侧栏的「日历」工作台中完成；连接、界面风格和时区都在本页配置。",
                 "settings.open": "打开日历工作台",
-                "settings.appearanceTitle": "外观",
+                "settings.connectionTitle": "日历连接",
+                "settings.connectionLoading": "读取连接…",
+                "settings.connectionNone": "未连接",
+                "settings.connectionReadOnly": "只读",
+                "settings.connectionConnected": "已连接",
+                "settings.copy": "复制",
+                "settings.copyIdShort": "复制 ID",
+                "settings.copied": "已复制",
+                "settings.copyCalendarId": "复制日历 ID",
+                "settings.appearanceTitle": "界面风格",
                 "settings.appearanceHint": "只影响日历工作台；选择「DSH 原生」时跟随宿主主题和字体。",
+                "settings.styleNative": "DSH 原生",
                 "settings.styleLabel": "界面风格",
                 "settings.fontLabel": "字体搭配",
                 "settings.layoutLabel": "布局",
@@ -63,7 +71,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "action.demo": "查看示例", "action.exitDemo": "退出示例",
                 "state.loading": "正在读取日历…", "state.empty": "这段时间没有日程。",
                 "state.notConfigured": "还没配置 CalDAV 账号",
-                "state.notConfiguredHint": "点击“连接设置”，选择日历服务并填写账号信息，测试连接后保存即可。也可以先查看示例，了解日历的用法。",
+                "state.notConfiguredHint": "请到「设置 → 日历」配置日历连接；保存后这里会自动刷新。也可以先查看示例，了解日历的用法。",
                 "state.readonly": "只读",
                 "demo.banner": "示例日历为只读，可以切换视图和查看详情。点击「退出示例」后连接自己的日历，即可创建和修改日程。",
                 "field.summary": "标题", "field.date": "日期", "field.start": "开始", "field.end": "结束",
@@ -93,7 +101,6 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "move.saved": "已改期",
                 "move.undo": "撤销",
                 "move.failed": "改期失败：{message}",
-                "conn.button": "连接设置",
                 "conn.title": "CalDAV 连接设置",
                 "conn.intro": "测试连接不会修改日历。连接成功后，点击“保存并启用”。",
                 "conn.provider": "服务商",
@@ -118,18 +125,18 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "conn.ok": "连接成功：未来 30 天读到 {n} 个日程",
                 "conn.okSample": "（例如：{sample}）",
                 "conn.fail": "连接失败",
-                "conn.savedToast": "连接已保存，工具下一次调用就用它",
                 "conn.noSettings": "当前无法保存连接设置。请检查 DSH 与日历插件是否已更新，再重新打开此页面。",
                 "conn.storageFallback": "连接信息保存在运行 DSH 的设备上，保存后立即生效。",
                 "conn.needProvider": "先选一个服务商",
                 "conn.current": "当前：{summary}",
                 "conn.steps": "怎么拿到这些值？（点开看步骤）",
                 "link.googleConsole": "打开 Google Cloud 凭据页 ↗",
-                "link.googlePlayground": "打开 OAuth Playground ↗",
+                "link.googleCalendarSettings": "打开 Google 日历设置 ↗",
+                "link.googleOauthDocs": "完整 Google 授权说明 ↗",
                 "link.appleId": "打开 Apple ID 设置 ↗",
-                "hint.calendarId.google": "通常就是你的 Gmail 地址",
+                "hint.calendarId.google": "Gmail 地址，或 Google Calendar → 设置 → 集成日历里的子日历 ID",
                 "hint.clientId.google": "OAuth 客户端 ID，类型选「桌面应用」即可",
-                "hint.refreshToken.google": "用下面步骤里的 OAuth Playground 换一次，长期有效",
+                "hint.refreshToken.google": "运行下方自带脚本后把输出粘进来；Testing 状态下约 7 天过期",
                 "hint.tokenUrl": "留空即用 Google 默认地址",
                 "hint.caldavUrl.icloud": "已知集合地址时可以手动填写。公开订阅链接不能用于写入。",
                 "hint.username.icloud": "你的 Apple ID 邮箱",
@@ -140,11 +147,11 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "hint.calendar.nextcloud": "日历名，个人日历默认是 personal",
                 "hint.caldavUrl.custom": "完整日历集合 URL，结尾的 / 别丢",
                 "hint.username.custom": "登录账号 / 邮箱",
-                "steps.google": ["在 Google Cloud 控制台新建项目，并启用「Google Calendar API」", "「凭据」→ 创建凭据 → OAuth 客户端 ID，类型选「桌面应用」，拿到 clientId 与 clientSecret", "打开 OAuth Playground（齿轮里勾 Use your own OAuth credentials，填上面的 clientId / clientSecret），授权 scope https://www.googleapis.com/auth/calendar，换取 refreshToken", "日历 ID 一般就是你的 Gmail 地址；四格填完点「测试连接」"],
+                "steps.google": ["在 Google Cloud 新建项目并启用「Google Calendar API」；在「OAuth 同意屏幕」选择外部用户。长期使用请把发布状态改为「生产」，Testing 状态的 refresh token 约 7 天过期。", "「凭据」→ 创建凭据 → OAuth 客户端 ID，类型选「桌面应用」；复制 clientId 与 clientSecret。", "在运行 DSH 的机器上执行下方脚本命令（固定回调端口），再用 Google 账号打开它打印的授权链接。", "如果浏览器不在同一台机器：先在本机执行下方 SSH 隧道命令，隧道端口必须与 --port 一致。", "授权 scope 必须是 https://www.googleapis.com/auth/calendar（完整读写）；calendar.readonly 只能读，不能新建或修改。", "复制脚本输出的 refreshToken；calendarId 填 Gmail 地址或子日历 ID（Google Calendar → 设置 → 集成日历；群组日历通常以 @group.calendar.google.com 结尾），然后点「测试连接」。"],
                 "steps.icloud": ["在 Apple 账户的「登录与安全」中生成 App 专用密码", "填写 Apple 账户和 App 专用密码，点击「发现日历」", "选择日历，再测试并保存连接"],
                 "steps.nextcloud": ["服务器地址填 https://cloud.example.com（结尾不带 /）", "用户名 = 登录名；日历名在「日历」应用左侧能看到，个人日历默认叫 personal", "密码用 App 密码或登录密码，填完点「测试连接」"],
                 "steps.custom": ["在服务商后台找到你日历的集合 URL（以 / 结尾），例如 https://cloud.example.com/remote.php/dav/calendars/用户名/日历名/", "账号填登录名，密码填授权码 / App 密码，填完点「测试连接」"],
-                "conn.googleHint": "Google 必须用 OAuth：clientSecret 与 refreshToken 由一次授权换成，README 里有换取步骤；Google 不接受应用专用密码。",
+                "conn.googleHint": "Google 必须用 OAuth：refreshToken 用插件自带脚本换取（见下方分步说明）；Google 不接受应用专用密码。",
                 "conn.icloudHint": "用 Apple 账户和 App 专用密码发现日历。",
                 "conn.nextcloudHint": "Nextcloud 填服务器地址 + 用户名 + 日历名即可，密码用 App 密码或登录密码。",
                 "conn.customHint": "自建 CalDAV 直接给完整日历集合 URL（结尾的 / 别丢），形如 https://cloud.example.com/remote.php/dav/calendars/用户名/日历名/。"
@@ -153,12 +160,20 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "nav.title": "Calendar",
                 "section.title": "Calendar",
                 "section.intro": "View and edit your schedule in the Calendar workbench in the left sidebar: month, week and agenda views; click any event to retitle it, move it, or add a recurrence rule.",
-                "settings.hint": "Viewing, editing and CalDAV connections all happen in the Calendar workbench in the left sidebar.",
-                "settings.cardTitle": "Calendar workbench",
-                "settings.cardHint": "Open it to configure the account in Connection settings.",
+                "settings.hint": "Viewing and editing happen in the Calendar workbench in the left sidebar; connection, appearance and timezone are configured here.",
                 "settings.open": "Open calendar workbench",
+                "settings.connectionTitle": "Calendar connection",
+                "settings.connectionLoading": "Loading connection…",
+                "settings.connectionNone": "Not connected",
+                "settings.connectionReadOnly": "Read-only",
+                "settings.connectionConnected": "Connected",
+                "settings.copy": "Copy",
+                "settings.copyIdShort": "Copy ID",
+                "settings.copied": "Copied",
+                "settings.copyCalendarId": "Copy calendar ID",
                 "settings.appearanceTitle": "Appearance",
                 "settings.appearanceHint": "Applies only to the calendar workbench. DSH native follows the host theme and fonts.",
+                "settings.styleNative": "DSH native",
                 "settings.styleLabel": "Style",
                 "settings.fontLabel": "Font pairing",
                 "settings.layoutLabel": "Layout",
@@ -178,7 +193,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "action.demo": "See a sample", "action.exitDemo": "Exit sample",
                 "state.loading": "Loading your calendar…", "state.empty": "Nothing scheduled in this range.",
                 "state.notConfigured": "No CalDAV account configured yet",
-                "state.notConfiguredHint": "Open Connection settings, choose your calendar service and enter your account details, then test and save the connection. You can also explore the sample calendar first.",
+                "state.notConfiguredHint": "Configure the calendar connection in Settings → Calendar; this view refreshes after you save. You can also explore the sample calendar first.",
                 "state.readonly": "read-only",
                 "demo.banner": "This sample calendar is read-only. Switch views and open event details. Exit the sample and connect your calendar to create or edit events.",
                 "field.summary": "Title", "field.date": "Date", "field.start": "Start", "field.end": "End",
@@ -208,7 +223,6 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "move.saved": "Rescheduled",
                 "move.undo": "Undo",
                 "move.failed": "Could not reschedule: {message}",
-                "conn.button": "Connection",
                 "conn.title": "CalDAV connection",
                 "conn.intro": "Testing the connection does not change your calendar. Once it succeeds, click Save and enable.",
                 "conn.provider": "Provider",
@@ -233,18 +247,18 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "conn.ok": "Connected: {n} events in the next 30 days",
                 "conn.okSample": " (e.g. {sample})",
                 "conn.fail": "Connection failed",
-                "conn.savedToast": "Saved — the tools pick it up on their next call",
                 "conn.noSettings": "Connection settings cannot be saved right now. Check that DSH and the calendar plugin are up to date, then reopen this page.",
                 "conn.storageFallback": "Connection details are stored on the device running DSH. Saved changes take effect immediately.",
                 "conn.needProvider": "Pick a provider first",
                 "conn.current": "Now: {summary}",
                 "conn.steps": "Where do these values come from?",
                 "link.googleConsole": "Open Google Cloud credentials ↗",
-                "link.googlePlayground": "Open OAuth Playground ↗",
+                "link.googleCalendarSettings": "Open Google Calendar settings ↗",
+                "link.googleOauthDocs": "Full Google OAuth guide ↗",
                 "link.appleId": "Open Apple ID settings ↗",
-                "hint.calendarId.google": "usually your Gmail address",
+                "hint.calendarId.google": "your Gmail address, or a subcalendar ID from Google Calendar → Settings → Integrate calendar",
                 "hint.clientId.google": "an OAuth client ID; the desktop-app type works",
-                "hint.refreshToken.google": "exchange it once in the OAuth Playground step below; it lasts",
+                "hint.refreshToken.google": "run the bundled script below and paste its output; Testing apps expire in about 7 days",
                 "hint.tokenUrl": "leave empty to use Google's default",
                 "hint.caldavUrl.icloud": "Enter a collection URL if you already have one. Public subscription links are read-only.",
                 "hint.username.icloud": "your Apple ID email",
@@ -255,11 +269,11 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "hint.calendar.nextcloud": "calendar name; the personal one is usually called personal",
                 "hint.caldavUrl.custom": "the full collection URL — keep the trailing slash",
                 "hint.username.custom": "login account / email",
-                "steps.google": ["Create a project in the Google Cloud console and enable the Google Calendar API", "Credentials → Create credentials → OAuth client ID, type Desktop app; copy clientId and clientSecret", "Open the OAuth Playground (gear icon: Use your own OAuth credentials, paste clientId/clientSecret), authorize scope https://www.googleapis.com/auth/calendar and exchange a refreshToken", "The calendar ID is usually your Gmail address; then hit Test connection"],
+                "steps.google": ["Create a project in Google Cloud and enable the Google Calendar API; choose External users on the OAuth consent screen. Publish to Production for long-term use — refresh tokens from Testing apps expire after about 7 days.", "Credentials → Create credentials → OAuth client ID, type Desktop app; copy clientId and clientSecret.", "On the machine running DSH, run the script command below (with a fixed callback port), then open the authorization link it prints in your Google account.", "If the browser is on another machine, run the SSH tunnel command below first; the tunnel port must match --port.", "The scope must be https://www.googleapis.com/auth/calendar (full read/write); calendar.readonly cannot create or edit events.", "Copy the refreshToken output; set calendarId to your Gmail address or a subcalendar ID (Google Calendar → Settings → Integrate calendar; group calendars usually end with @group.calendar.google.com), then Test connection."],
                 "steps.icloud": ["Create an app-specific password in your Apple Account under Sign-In and Security", "Enter your Apple Account and app-specific password, then select Discover calendars", "Choose a calendar, then test and save your connection"],
                 "steps.nextcloud": ["Server: https://cloud.example.com (no trailing slash)", "Username = your login; the calendar name is shown in the Calendar app (personal by default)", "Use an app password or your login password, then hit Test connection"],
                 "steps.custom": ["Find your calendar collection URL in the provider's settings (it ends with /), e.g. https://cloud.example.com/remote.php/dav/calendars/user/calendar/", "Fill the login account and an app password / token, then Test connection"],
-                "conn.googleHint": "Google requires OAuth: exchange clientSecret and refreshToken once (see the README); Google does not accept app passwords.",
+                "conn.googleHint": "Google requires OAuth: get the refreshToken with the bundled script (steps below); Google does not accept app passwords.",
                 "conn.icloudHint": "Discover calendars using your Apple Account and an app-specific password.",
                 "conn.nextcloudHint": "Nextcloud needs the server URL, username and calendar name; any app password works.",
                 "conn.customHint": "For a self-hosted CalDAV give the full collection URL (keep the trailing slash), e.g. https://cloud.example.com/remote.php/dav/calendars/user/calendar/."
@@ -1433,7 +1447,8 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
         const PROVIDER_LINKS = {
             google: [
                 { href: "https://console.cloud.google.com/apis/credentials", key: "link.googleConsole" },
-                { href: "https://developers.google.com/oauthplayground", key: "link.googlePlayground" }
+                { href: "https://calendar.google.com/calendar/u/0/r/settings", key: "link.googleCalendarSettings" },
+                { href: "https://github.com/STARDUSTLC666/dsh-calendar/blob/main/docs/USAGE.md", key: "link.googleOauthDocs" }
             ],
             icloud: [{ href: "https://appleid.apple.com/account/manage", key: "link.appleId" }],
             nextcloud: [],
@@ -1468,17 +1483,29 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
          * 所以「保存成功」等价于「这套凭据刚才真的连上了」。
          */
         function ConnectionForm(props) {
-            const { connection, onClose, onSaved, inline, onBusy } = props;
+            const { connection, onClose, onSaved, inline, embedded, onBusy } = props;
             const formId = useId();
             const [form, setForm] = useState(() => connectionDraftOf(connection));
             const [busy, setBusy] = useState("");
             const [result, setResult] = useState(null);
             const [calendars, setCalendars] = useState([]);
+            const [copiedField, setCopiedField] = useState("");
+            const copyTimer = useRef(0);
             const maySave = connection?.settingsAvailable !== false;
+            useEffect(() => { setForm(connectionDraftOf(connection)); }, [connection]);
             useEffect(() => {
                 onBusy?.(busy !== "");
                 return () => onBusy?.(false);
             }, [busy, onBusy]);
+            useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
+            const copyField = async (key, value, event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!value || !await copyText(value)) return;
+                setCopiedField(key);
+                if (copyTimer.current) clearTimeout(copyTimer.current);
+                copyTimer.current = setTimeout(() => setCopiedField(current => current === key ? "" : current), 1600);
+            };
 // Update protection: dsh-calendar.connection
 __stardustUpdatesGuard(React, "dsh-calendar.connection", { dirty: JSON.stringify(form) !== JSON.stringify(connectionDraftOf(connection)), busy: !!busy });
 
@@ -1577,15 +1604,25 @@ __stardustUpdatesGuard(React, "dsh-calendar.connection", { dirty: JSON.stringify
                 const saved = { password: "hasPassword", clientSecret: "hasClientSecret", refreshToken: "hasRefreshToken" }[key];
                 const mayKeep = iCloud && key === "password" ? savedICloudPassword : saved && connection?.[saved];
                 const hintKey = FIELD_HINT[form.provider]?.[key];
+                const value = form[key] || "";
+                const input = h(Txt, {
+                    id: formId + "-" + key, type: secret ? "password" : "text", disabled: busy !== "",
+                    value, placeholder: mayKeep ? t("conn.keep") : "",
+                    onChange: event => changeField(key, event.target.value)
+                });
+                const copyable = key === "calendarId" && String(value).trim() !== "";
                 return h("div", {
                     key, className: clsx(styles["dshc-field"], ["caldavUrl", "host", "tokenUrl", "proxyUrl"].includes(key) && styles.fullField)
                 },
                     h("label", { htmlFor: formId + "-" + key }, t(FIELD_LABEL[key])),
-                    h(Txt, {
-                        id: formId + "-" + key, type: secret ? "password" : "text", disabled: busy !== "",
-                        value: form[key] || "", placeholder: mayKeep ? t("conn.keep") : "",
-                        onChange: event => changeField(key, event.target.value)
-                    }),
+                    copyable ? h("div", { className: styles.fieldWithAction }, input,
+                        h(Btn, {
+                            variant: "ghost", icon: "copy", className: styles.fieldAction,
+                            disabled: busy !== "", title: calendarText("复制日历 ID", "Copy calendar ID"),
+                            "aria-label": calendarText("复制日历 ID", "Copy calendar ID"),
+                            onClick: event => copyField(key, value, event)
+                        }, copiedField === key ? calendarText("已复制", "Copied") : calendarText("复制", "Copy"))
+                    ) : input,
                     hintKey ? h("div", { className: styles["dshc-sub"] }, t(hintKey)) : null
                 );
             };
@@ -1608,6 +1645,12 @@ __stardustUpdatesGuard(React, "dsh-calendar.connection", { dirty: JSON.stringify
                 form.provider ? h("details", { className: styles["dshc-steps"] },
                     h("summary", null, t("conn.steps")),
                     h("ol", null, (UI[UI_LANG]["steps." + form.provider] || []).map((line, index) => h("li", { key: index }, line))),
+                    form.provider === "google" ? h("div", { className: styles["dshc-commands"] },
+                        h("p", null, calendarText("服务器上运行：", "Run on the DSH host:")),
+                        h("pre", { className: styles.commandBlock }, "cd <插件目录>\nnode scripts/google-oauth.mjs \\\n  --client-id '...' \\\n  --client-secret '...' \\\n  --port 40051 --no-open"),
+                        h("p", null, calendarText("浏览器在另一台机器时，在本地开隧道：", "If the browser runs elsewhere, tunnel from your machine:")),
+                        h("pre", { className: styles.commandBlock }, "ssh -L 40051:127.0.0.1:40051 用户名@服务器")
+                    ) : null,
                     h("div", { className: styles.helpLinks }, (PROVIDER_LINKS[form.provider] || []).map(link => h("a", {
                         key: link.href, href: link.href, target: "_blank", rel: "noreferrer", className: styles["dshc-link"]
                     }, t(link.key))))
@@ -1644,6 +1687,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.connection", { dirty: JSON.stringify
                 h(Btn, { variant: "primary", onClick: save, disabled: busy !== "" || !canConnect || !maySave },
                     busy === "save" ? t("conn.saving") : connection?.disconnected ? calendarText("重新连接", "Reconnect") : t("conn.save"))
             );
+            if (embedded) return h("div", { className: styles.settingsConnectionForm, "aria-busy": !!busy }, body, actions);
             if (inline) return h("section", { className: styles.workspacePage, "aria-label": title, "aria-busy": !!busy },
                 h("div", { className: styles.pageInner },
                     h("h2", { className: styles.pageHeading }, title),
@@ -1750,7 +1794,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.connection", { dirty: JSON.stringify
             "import.ready": "可导入", "import.blocked": "需要修正", "import.duplicate": "已存在，跳过", "import.imported": "已导入", "import.failed": "失败，可重试",
             "import.conflicts": "首场时间与 {n} 条日程重叠，请核对", "import.recurring": "重复系列 · {n} 条例外", "import.scope": "重叠提示检查首场时间，不代表整个重复系列。每批最多 20 个系列；预览保留 15 分钟。",
             "import.ignored": "另有 {n} 个非日程组件未导入。", "import.limit": "ICS 文件最大 256 KiB；每次预览最多 100 个日程系列。", "import.results": "本批：{ok} 条已导入，{duplicate} 条已存在，{failed} 条失败。",
-            "import.connection": "连接设置", "import.errorSize": "文件超过 256 KiB，请分批导出。", "import.stopped": "请求已停止；重新预览可核对已写入的日程。", "import.stop": "停止本批",
+            "import.connection": "在设置中配置连接", "import.errorSize": "文件超过 256 KiB，请分批导出。", "import.stopped": "请求已停止；重新预览可核对已写入的日程。", "import.stop": "停止本批",
             "import.retryHint": "重试只处理失败项，成功项不会重复写入。", "import.noReady": "没有可导入的日程，请检查上面的提示。"
         });
         Object.assign(UI.en, {
@@ -1761,7 +1805,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.connection", { dirty: JSON.stringify
             "import.ready": "Ready", "import.blocked": "Needs correction", "import.duplicate": "Already exists; skipped", "import.imported": "Imported", "import.failed": "Failed; retry available",
             "import.conflicts": "The first occurrence overlaps {n} events; please review", "import.recurring": "Recurring series · {n} exceptions", "import.scope": "Overlap checks cover the first occurrence, not the whole series. Up to 20 series per batch; previews expire in 15 minutes.",
             "import.ignored": "{n} non-event components were not imported.", "import.limit": "Up to 256 KiB per file and 100 event series per preview.", "import.results": "Batch: {ok} imported, {duplicate} already present, {failed} failed.",
-            "import.connection": "Connection settings", "import.errorSize": "The file exceeds 256 KiB; export smaller batches.", "import.stopped": "Request stopped. Preview again to check which events were saved.", "import.stop": "Stop batch",
+            "import.connection": "Configure in Settings", "import.errorSize": "The file exceeds 256 KiB; export smaller batches.", "import.stopped": "Request stopped. Preview again to check which events were saved.", "import.stop": "Stop batch",
             "import.retryHint": "Retry only processes failed items; successful items are not written again.", "import.noReady": "No events are ready to import. Review the messages above."
         });
         async function importApi(action, payload, signal) {
@@ -1989,7 +2033,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             const [conn, setConn] = useState(null);
             const readOnly = conn?.readOnly === true;
             const cannotEdit = event => readOnly || event?.readOnly === true;
-            const [connOpen, setConnOpen] = useState(false);
             const [tool, setTool] = useState("schedule");
             const [layout] = useCalendarPreference(CALENDAR_LAYOUT_KEY, loadCalendarLayout, CALENDAR_LAYOUT_EVENT);
             const [palette] = useCalendarPreference(CALENDAR_PALETTE_KEY, loadCalendarPalette, CALENDAR_PALETTE_EVENT);
@@ -2001,15 +2044,13 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             const [utility, setUtility] = useState(null);
             const [importBusy, setImportBusy] = useState(false);
             const [availabilityBusy, setAvailabilityBusy] = useState(false);
-            const [connectionBusy, setConnectionBusy] = useState(false);
             const [tour, setTour] = useState({ open: false, step: 0, manual: false });
             const [tourLayout, setTourLayout] = useState(null);
             const importOpen = tool === "import";
             const availabilityOpen = tool === "availability";
-            const connectionOpen = tool === "connection";
-            const layerOpen = draft !== null || selected !== null || connOpen === true || utility !== null;
+            const layerOpen = draft !== null || selected !== null || utility !== null;
             // Update protection: dsh-calendar
-            __stardustUpdatesGuard(React, "dsh-calendar", { busy: busy || layerOpen || importOpen || availabilityOpen || connectionOpen });
+            __stardustUpdatesGuard(React, "dsh-calendar", { busy: busy || layerOpen || importOpen || availabilityOpen });
 
             const rootRef = useRef(null);
             const triggerRef = useRef(null);
@@ -2037,14 +2078,12 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     openKeys.push("selected");
                 if (draft !== null)
                     openKeys.push("draft");
-                if (connOpen === true)
-                    openKeys.push("conn");
                 if (utility !== null)
                     openKeys.push("utility");
                 const kept = layerOrderRef.current.filter((key) => openKeys.indexOf(key) !== -1);
                 const added = openKeys.filter((key) => kept.indexOf(key) === -1);
                 layerOrderRef.current = kept.concat(added);
-            }, [draft, connOpen, selected, utility]);
+            }, [draft, selected, utility]);
             /**
              * Esc 分层关闭：有浮层时只关最上面一层（表单/连接设置 > 详情抽屉）。
              * 监听走模块级的层栈 —— 多个 CalendarPanel 并存时一次 Esc 只关一层；
@@ -2064,8 +2103,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                         setFormError(null);
                         setConfirmDelete(false);
                     }
-                    else if (top === "conn")
-                        setConnOpen(false);
                     else if (top === "utility")
                         setUtility(null);
                     else if (top === "selected") {
@@ -2074,7 +2111,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     }
                 };
                 return registerLayerEscape(root, closeTop);
-            }, [draft, selected, connOpen, utility]);
+            }, [draft, selected, utility]);
             /** 乐观改期：uid → { start, end }。等服务器回读到同样的时间再撤掉，避免闪回。 */
             const [overrides, setOverrides] = useState({});
             const [undo, setUndo] = useState(null);
@@ -2093,6 +2130,11 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     setConfigured(true); }); // 状态都问不到时按「已配置」处理，让错误条去解释
                 return () => { alive = false; };
             }, [reloadToken]);
+            useEffect(() => {
+                const sync = () => setReloadToken((n) => n + 1);
+                window.addEventListener(CALENDAR_CONNECTION_EVENT, sync);
+                return () => window.removeEventListener(CALENDAR_CONNECTION_EVENT, sync);
+            }, []);
             const range = useMemo(() => rangeOf(view, anchor), [view, timeZone, anchor.getFullYear(), anchor.getMonth(), anchor.getDate()]);
             const data = useCalendarData(range, reloadToken, demo, configured);
             const reload = () => setReloadToken((n) => n + 1);
@@ -2263,8 +2305,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             };
             /** 未连接日历时的点法：别让按钮「点了没反应」，直接打开连接设置并说明原因。 */
             const connectFirst = () => {
-                setConnOpen(true);
-                notify(calendarText('请先连接日历，再新建日程或查找空闲时段。', 'Connect a calendar before creating events or finding available time.'));
+                notify(calendarText('请到「设置 → 日历」配置日历连接，再新建日程或查找空闲时段。', 'Configure the calendar connection in Settings → Calendar before creating events or finding free time.'));
             };
             const notify = (text) => { setBanner(text); setTimeout(() => setBanner((current) => (current === text ? null : current)), 2200); };
             const title = view === "week" ? formatWeekTitle(anchor) : view === "agenda" ? t("view.agenda") : formatMonthTitle(anchor);
@@ -2322,7 +2363,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     setBusy(false);
                 }
             };
-            const toolBusy = importBusy || availabilityBusy || connectionBusy;
+            const toolBusy = importBusy || availabilityBusy;
             const backToSchedule = () => setTool("schedule");
             const showAvailability = () => {
                 if (configured === true) setTool("availability");
@@ -2342,19 +2383,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 setDraft(draftAt(day, hour));
             };
             const startDraft = () => configured === true ? createAt(anchor) : connectFirst();
-            const finishConnection = value => {
-                if (value?.connection) {
-                    setConn(value.connection);
-                    setConfigured(value.connection.configured === true);
-                }
-                setConnOpen(false);
-                if (connectionOpen) backToSchedule();
-                setDemo(false);
-                setShowCalendar(!value?.disconnected);
-                setHiddenCalendars(new Set());
-                reload();
-                notify(value?.disconnected ? calendarText("已断开连接，随时可以重新连接。", "Disconnected. You can reconnect anytime.") : t("conn.savedToast"));
-            };
             const openEvent = event => {
                 setConfirmDelete(false);
                 setFormError(null);
@@ -2428,7 +2456,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     fallback: '[data-tour="calendar-views"]',
                     side: "bottom",
                     title: calendarText("今日聚焦条：下一场倒计时、冲突状态与快速新建", "Today Focus Ribbon: countdown, conflicts & quick add"),
-                    desc: calendarText("聚焦条常驻日历画布上方，一眼看清今天日期、下一场日程倒计时与无冲突/告警状态，支持 1 键「+ 快速新建」或回到今天；点顶栏「日历连接」可配置 iCloud / Google / CalDAV。", "The Today Focus Ribbon keeps today's date, next event countdown, conflict status, and + Quick add always in view; configure iCloud, Google OAuth, Nextcloud, or CalDAV in Connection.")
+                    desc: calendarText("聚焦条常驻日历画布上方，一眼看清今天日期、下一场日程倒计时与无冲突/告警状态，支持 1 键「+ 快速新建」或回到今天；连接、界面风格与时区都在「设置 → 日历」里配置。", "The Today Focus Ribbon keeps today's date, next event countdown, conflict status, and + Quick add always in view; connection, appearance and timezone live in Settings → Calendar.")
                 },
                 {
                     id: "availability",
@@ -2484,7 +2512,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 tool === "schedule" ? period : null,
                 tool === "schedule" ? views : null,
                 h("span", { className: styles["dshc-spacer"] }),
-                h(Btn, { disabled: configured === null || toolBusy, onClick: () => setConnOpen(true) }, t("conn.button")),
                 readOnly ? null : h(Btn, { disabled: demo || toolBusy, onClick: () => importOpen ? backToSchedule() : setTool("import") }, t("import.open")),
                 h(Btn, { disabled: demo || configured !== true || toolBusy, onClick: () => availabilityOpen ? backToSchedule() : showAvailability() }, availabilityLabel),
                 refresh,
@@ -2501,8 +2528,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     items: [
                         { value: "schedule", label: calendarText("日程", "Schedule") },
                         { value: "availability", label: calendarText("找空闲时段", "Free time"), disabled: demo || configured === null },
-                        ...(readOnly ? [] : [{ value: "import", label: t("import.open"), disabled: demo }]),
-                        { value: "connection", label: calendarText("日历连接", "CalDAV"), disabled: configured === null }
+                        ...(readOnly ? [] : [{ value: "import", label: t("import.open"), disabled: demo }])
                     ],
                     onChange: next => next === "availability" ? showAvailability() : setTool(next)
                 }),
@@ -2532,10 +2558,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 if (!demo && configured === false) {
                     return h(EmptyState, {
                         title: t("state.notConfigured"),
-                        action: h(React.Fragment, null,
-                            h(Btn, { variant: "primary", onClick: () => setConnOpen(true) }, t("conn.button")),
-                            h(Btn, { onClick: () => setDemo(true) }, t("action.demo"))
-                        )
+                        action: h(Btn, { onClick: () => setDemo(true) }, t("action.demo"))
                     }, h("p", null, t("state.notConfiguredHint")));
                 }
                 if (configured === null || (data.loading && data.events.length === 0)) {
@@ -2603,7 +2626,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 )
             ) : null;
             const workspacePage = importOpen
-                ? h(IcsImportPanel, { onBusy: setImportBusy, onClose: backToSchedule, onConnection: () => setConnOpen(true), onImported: reload })
+                ? h(IcsImportPanel, { onBusy: setImportBusy, onClose: backToSchedule, onConnection: () => notify(calendarText("请在「设置 → 日历」检查日历连接。", "Check the calendar connection in Settings → Calendar.")), onImported: reload })
                 : availabilityOpen ? h(AvailabilityPanel, {
                     anchor, onBusy: setAvailabilityBusy, onClose: backToSchedule,
                     onChoose: readOnly ? undefined : slot => {
@@ -2613,8 +2636,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                         setFormError(null);
                         setDraft(draftOfEvent({ start: slot.start, end: slot.end, allDay: false }));
                     }
-                }) : connectionOpen ? h(ConnectionForm, {
-                    inline: true, connection: conn, onClose: backToSchedule, onSaved: finishConnection, onBusy: setConnectionBusy
                 }) : schedule;
             const original = draft?.uid && !draft.isSeries ? data.events.find(event => event.uid === draft.uid) : undefined;
             const page = h("section", {
@@ -2669,7 +2690,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 utility === "conflicts" ? h(CalendarConflicts, {
                     events: conflicted, onPick: openEvent, onClose: () => setUtility(null)
                 }) : null,
-                connOpen ? h(ConnectionForm, { connection: conn, onClose: () => setConnOpen(false), onSaved: finishConnection }) : null
             );
             return workbench ? h(getCalendarAppearanceContext().Provider, { value: appearance }, page) : page;
         }

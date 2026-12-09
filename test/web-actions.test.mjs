@@ -642,8 +642,12 @@ test('连接设置旁边有提示与跳转（字段级小字 + 分步说明 + �
   assert.match(source, /"hint\.caldavUrl\.icloud"/, 'iCloud 的 URL 提示');
   assert.match(source, /"hint\.password\.icloud".*App 专用密码/, 'iCloud 的密码必须是 App 专用密码');
   assert.match(source, /"steps\.google": \[/, 'Google 的分步说明');
-  assert.match(source, /developers\.google\.com\/oauthplayground/, 'OAuth Playground 跳转');
+  assert.doesNotMatch(source, /oauthplayground/, '不再引导用户去第三方 OAuth Playground');
+  assert.match(source, /google-oauth\.mjs/, '引导使用插件自带 OAuth 脚本');
+  assert.match(source, /--port 40051 --no-open/, '固定回调端口与无头模式');
+  assert.match(source, /ssh -L 40051:127\.0\.0\.1:40051/, 'SSH 隧道说明');
   assert.match(source, /console\.cloud\.google\.com/, 'Google Cloud 凭据页跳转');
+  assert.match(source, /calendar\.google\.com\/calendar\/u\/0\/r\/settings/, 'Google 日历设置跳转');
   assert.match(source, /appleid\.apple\.com/, 'Apple ID 跳转');
   assert.match(source, /nextcloud: \["host", "user", "username"/, 'Nextcloud 必须同时有 user 与 username（否则 resolveConfig 报未配置 username）');
   assert.match(source, /target: "_blank", rel: "noreferrer"/, '外链新窗口打开且不带 referrer');

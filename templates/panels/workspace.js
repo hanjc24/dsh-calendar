@@ -1,6 +1,7 @@
 const CALENDAR_LAYOUT_KEY = "dsh-calendar:layout";
 const CALENDAR_LAYOUT_EVENT = "dsh-calendar:layout-change";
 const CALENDAR_PALETTE_EVENT = "dsh-calendar:palette-change";
+const CALENDAR_CONNECTION_EVENT = "dsh-calendar:connection-change";
 const CALENDAR_TIMEZONE_KEY = "dsh-calendar:timezone";
 const CALENDAR_TIMEZONE_EVENT = "dsh-calendar:timezone-change";
 const CALENDAR_WEEK_START_KEY = "dsh-calendar:week-start-hour";

@@ -44,11 +44,11 @@ Open **Plugins** in the DSH desktop app and install `dsh-calendar`, or use the C
 dsh plugin --profile desktop add dsh-calendar
 ```
 
-For the web profile, replace `desktop` with `web` and restart DSH. Requires DSH `>=0.2.2-rc.3`.
+For the web profile, replace `desktop` with `web` and restart DSH. Requires DSH `>=0.2.2-rc.3`. For the Google OAuth refresh token, SSH tunnel and common errors, see the [Google OAuth section](https://github.com/STARDUSTLC666/dsh-calendar/blob/main/docs/USAGE.en.md#google-oauth).
 
 ## Start using it
 
-1. **Connect or preview a sample**: Open **Calendar** in the sidebar, pick iCloud, Google, Nextcloud, or custom CalDAV in **Connection**, run **Test connection**, and save — or click **See a sample** first.
+1. **Connect or preview a sample**: Open **Settings → Calendar → Calendar connection**, pick iCloud, Google, Nextcloud, or custom CalDAV, run **Test connection**, and save; then open **Calendar** in the sidebar (DSH native layout by default), or click **See a sample** first.
 2. **Switch views & find slots**: Press `M / W / A` for views and `F` for **Find available time**; copy formatted free-slot text or jump straight into a pre-filled draft.
 3. **Verify conflicts & save**: Click `+ Quick event` to draft from text/screenshots or preview `.ics` files, and open `? Tour` anytime for ready-made chat prompts.
 

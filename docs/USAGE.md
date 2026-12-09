@@ -24,9 +24,9 @@ dsh plugin --profile web add dsh-calendar
 
 **推荐：在面板里配（0.6.0+）**
 
-打开面板右上角的「连接设置」，选服务商 → 填地址与账号 → 点**「测试连接」**（它会真的去列未来 30 天的日程）→ 通过后点「保存并启用」。工具的下一次调用立刻用上新配置，不用重启、不用编辑 YAML。
+打开「设置 → 日历 → 日历连接」并展开，选服务商 → 填地址与账号 → 点**「测试连接」**（它会真的去列未来 30 天的日程）→ 通过后点「保存并启用」。Google 的日历 ID 在连接摘要和输入框旁都有「复制」按钮，复制不会改变展开/折叠状态。工具的下一次调用立刻用上新配置，不用重启、不用编辑 YAML。
 
-「断开连接」可以暂停面板和工具访问当前日历。需要继续时，打开「连接设置」点「重新连接」，连接测试通过后会恢复访问。连接资料保留在当前设置中。
+「断开连接」可以暂停面板和工具访问当前日历。需要继续时，展开「日历连接」点「重新连接」，连接测试通过后会恢复访问。连接资料保留在当前设置中。
 
 Harness 0.1.7 及以上通过宿主设置服务写入 profile 中的 `calendar` 配置行，修改立即生效；更早版本使用 `settings.yaml` 的 `dsh-calendar` 命名空间。密码、client secret 和 refresh token 只显示是否已配置，不回填到浏览器。若宿主设置服务不可用，则存入 `$DSH_HOME/data/dsh-calendar/connection.json`，面板会说明存储位置。已有配置与环境变量继续作为缺省值；无需重新填写原来的凭据。
 
@@ -125,6 +125,8 @@ export DSH_CALENDAR_REFRESH_TOKEN='你授权后取得的 refresh token'
 
 凭据必须来自你自己的 Google Cloud OAuth 客户端和一次用户授权，而不是邮箱应用专用密码。按 [Google CalDAV 官方设置说明](https://developers.google.com/workspace/calendar/caldav/v2/guide) 启用 API、配置 OAuth；申请日历读写范围 `https://www.googleapis.com/auth/calendar`，并请求离线访问（`access_type=offline`）以取得刷新令牌，参见 [Google 离线授权说明](https://developers.google.com/identity/protocols/oauth2/web-server#offline)。已有 OAuth 配置的用户可直接填入刷新令牌。
 
+#### Google OAuth
+
 **换 refresh token（一条命令）**：客户端类型选「桌面应用」，然后：
 
 ```bash
@@ -134,7 +136,20 @@ node scripts/google-oauth.mjs --client-id 你的clientId --client-secret 你的c
 
 脚本会起一个**一次性本地回调**（`http://127.0.0.1:<随机端口>/`）、打开浏览器让你授权、收到 code 后换成 refresh token 并打印出来 —— 不用手工拼 URL，也不用第三方 Playground。
 
-拿到后填进面板「连接设置」（provider 选 Google，calendarId 填你的 Gmail 地址）；想走 YAML 的话就用环境变量 `DSH_CALENDAR_CLIENT_ID` / `DSH_CALENDAR_CLIENT_SECRET` / `DSH_CALENDAR_REFRESH_TOKEN`。
+如果 DSH 跑在无头服务器、而浏览器在本地，固定回调端口并关掉自动开浏览器：
+
+```bash
+cd <插件目录>
+node scripts/google-oauth.mjs --client-id 你的clientId --client-secret 你的clientSecret --port 40051 --no-open
+```
+
+然后在**本地**开隧道（端口必须与 `--port` 一致），再打开脚本打印的授权 URL：
+
+```bash
+ssh -L 40051:127.0.0.1:40051 用户名@服务器
+```
+
+拿到后填进「设置 → 日历 → 日历连接」（provider 选 Google，calendarId 填 Gmail 地址或子日历 ID：Google Calendar → 设置 → 集成日历；群组日历通常以 @group.calendar.google.com 结尾）；想走 YAML 的话就用环境变量 `DSH_CALENDAR_CLIENT_ID` / `DSH_CALENDAR_CLIENT_SECRET` / `DSH_CALENDAR_REFRESH_TOKEN`。
 
 > 外部 OAuth 应用处于 Testing 时，日历权限的刷新令牌通常在 7 天后过期。生产配置应按 Google 的要求处理；改成生产状态也不保证令牌永久有效，撤销授权、长期未使用或管理员策略等仍可能使其失效。见下文官方规则。
 
@@ -156,7 +171,7 @@ node scripts/google-oauth.mjs --client-id 你的clientId --client-secret 你的c
     # password 推荐用环境变量 DSH_CALENDAR_PASSWORD
 ```
 
-iCloud 的手动 YAML 配置需要完整的日历集合 URL。也可以在工作台的「连接设置」中发现并选择日历，由面板保存地址。
+iCloud 的手动 YAML 配置需要完整的日历集合 URL。也可以在「设置 → 日历 → 日历连接」中发现并选择日历，由面板保存地址。
 
 ### Nextcloud 示例
 
@@ -188,7 +203,7 @@ iCloud 的手动 YAML 配置需要完整的日历集合 URL。也可以在工作
 
 ## 认证失败排查
 
-Google：仅支持 OAuth 2.0。401/403 时检查 OAuth 授权、日历范围与日历访问权限；如果令牌刷新和 PROPFIND 成功而 REPORT 返回 403，核对实际授予的范围是否为上述 `calendar`，不要将 `calendar.readonly` 的集合探测成功当作日程读取成功。刷新失败提示会按 Google 返回的 OAuth 错误代码区分下一步：`invalid_grant` 表示授权可能已失效或与当前应用不匹配，可从连接设置重新授权；`invalid_client` / `deleted_client` 指向 OAuth 应用配置；`invalid_scope` 指向授权权限范围；HTTP 429/5xx 指向服务暂时不可用，应稍后重试。其他错误保留 HTTP 状态码和安全的错误代码供排查，不会仅因 HTTP 400 就判断授权过期，也不会显示服务端自由文本。外部 OAuth 应用处于 Testing 状态时，包含日历权限的刷新令牌会在 7 天后过期；长期使用需处理重新授权或按 Google 要求配置生产状态，详见 [刷新令牌到期规则](https://developers.google.com/identity/protocols/oauth2#expiration)。**重新生成应用专用密码不能解决 Google CalDAV 认证失败。**
+Google：仅支持 OAuth 2.0。401/403 时检查 OAuth 授权、日历范围与日历访问权限；如果令牌刷新和 PROPFIND 成功而 REPORT 返回 403，核对实际授予的范围是否为上述 `calendar`，不要将 `calendar.readonly` 的集合探测成功当作日程读取成功。刷新失败提示会按 Google 返回的 OAuth 错误代码区分下一步：`invalid_grant` 表示授权可能已失效或与当前应用不匹配，可从「设置 → 日历 → 日历连接」重新授权；`invalid_client` / `deleted_client` 指向 OAuth 应用配置；`invalid_scope` 指向授权权限范围；HTTP 429/5xx 指向服务暂时不可用，应稍后重试。其他错误保留 HTTP 状态码和安全的错误代码供排查，不会仅因 HTTP 400 就判断授权过期，也不会显示服务端自由文本。外部 OAuth 应用处于 Testing 状态时，包含日历权限的刷新令牌会在 7 天后过期；长期使用需处理重新授权或按 Google 要求配置生产状态，详见 [刷新令牌到期规则](https://developers.google.com/identity/protocols/oauth2#expiration)。**重新生成应用专用密码不能解决 Google CalDAV 认证失败。**
 
 iCloud：登录 appleid.apple.com → 登录与安全 → App 专用密码，生成后填到 `password` 或 `DSH_CALENDAR_PASSWORD`。不能用你的 Apple ID 密码。
 
@@ -208,7 +223,7 @@ Nextcloud / 自定义 Basic 服务：检查账号、密码或服务要求的应�
 
 ## 设置页入口、时间与外观
 
-「设置 → 日历」包含工作台入口、时间与视图（显示时区、周视图起始小时）以及外观设置（布局、风格、字体、事件配色）；完整的日历工作台在左侧栏的「日历」里。
+「设置 → 日历」按顺序包含可折叠的「日历连接」、可折叠的「界面风格」，以及「时间与视图」（显示时区、周视图起始小时）；页首保留「打开日历工作台」入口。完整的日历工作台在左侧栏的「日历」里。
 
 设置里的**显示时区**会同时影响日期归属、时间显示和新建/改期；**周视图起始小时**默认 08:00，只决定打开时先滚到哪里，仍可向上翻看更早的日程。
 
@@ -217,7 +232,7 @@ Nextcloud / 自定义 Basic 服务：检查账号、密码或服务要求的应�
 - **点开就能改**：点任意日程打开右侧详情 —— 时间、时长、重复规则的人话（`FREQ=WEEKLY;COUNT=6` → 「每周（共 6 次）」）、地点、备注、uid 一键复制；接着「编辑」或「删除」（删除要二次确认）。
 - **新建**：标题、日期、开始/结束、全天、地点、备注、重复（每天/每周/每月/每年，或直接写 RRULE）。
 - **冲突提醒**：保存前若与已有日程重叠，会把重叠的几条列出来问你是否继续。
-- **没配置也能配**：未填 CalDAV 账号时显示引导，点「连接设置」就在面板里把账号填好（先测后存）；也可以点「查看示例」先看面板长什么样，示例数据有明确标注，不会冒充你的真实日历。
+- **没配置也能配**：未填 CalDAV 账号时工作台显示引导，指向「设置 → 日历 → 日历连接」；配置页先测后存。也可以点「查看示例」先看工作台长什么样，示例数据有明确标注，不会冒充你的真实日历。
 - **跟随主题与语言**：配色全部走宿主设计令牌（`--dsw-*`），深浅色主题自动适配；文案跟随 Settings → General 的语言。
 - **安全**：面板通过宿主认证通道 `/api/dsh-calendar/*`（`/api/dsh-calendar/settings`、`/api/dsh-calendar/draft`、`/api/dsh-calendar/import`）通信，支持反代子路径与 DSH 桌面端，并对写操作校验 Origin / Sec-Fetch-Site / Content-Type；单用户模式下保留旧回环兼容路由 `/_dsh/dsh-calendar/*`，响应里永不回显账号密码。
 

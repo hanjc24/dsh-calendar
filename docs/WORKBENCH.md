@@ -6,9 +6,9 @@ Calendar workbench with clearer date navigation, views and event editing.
 
 ## 使用 / Use
 
-更新插件并重启 DSH，在原生左侧栏打开工作台；没有固定时可在“更多”中找到。设置里的「日历」入口保留为工作台入口、时间与视图设置（显示时区、周视图起始小时）与外观设置。侧栏排序和固定由 DSH 管理。
+更新插件并重启 DSH，在原生左侧栏打开工作台；没有固定时可在“更多”中找到。设置里的「日历」入口保留为工作台入口、可折叠的日历连接、时间与视图设置（显示时区、周视图起始小时）与可折叠的外观设置。侧栏排序和固定由 DSH 管理。
 
-Update the plugin, restart DSH and open its native sidebar panel (or More if it is not pinned). The Calendar entry in Settings holds the workbench entry, time & view settings (display timezone, week start hour) and appearance settings. DSH owns sidebar order and pinning.
+Update the plugin, restart DSH and open its native sidebar panel (or More if it is not pinned). The Calendar entry in Settings holds the workbench entry, a collapsible calendar connection, time & view settings (display timezone, week start hour) and collapsible appearance settings. DSH owns sidebar order and pinning.
 
 界面跟随宿主中英文和深浅色，保留日程原文。日程侧栏提供迷你月历、当前 CalDAV 日历的显隐、冲突摘要和插件更新。窄窗口中侧栏上移，周网格可横向滚动。删除日程前需确认。
 

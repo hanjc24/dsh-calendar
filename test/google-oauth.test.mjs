@@ -36,6 +36,9 @@ test('参数解析：命令行优先于环境变量，scope 支持只读', () =>
   assert.equal(cli.open, false);
   assert.equal(cli.timeoutSeconds, 12);
   assert.equal(cli.port, 3210);
+  assert.equal(parseArgs(['--port', '0'], env).port, 0);
+  assert.throws(() => parseArgs(['--port', '70000'], env), /0-65535/);
+  assert.throws(() => parseArgs(['--port', 'abc'], env), /0-65535/);
 });
 
 test('code 换 token：成功拿到 refresh_token，失败带上 Google 的原话', async (t) => {

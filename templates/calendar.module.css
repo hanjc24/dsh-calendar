@@ -588,6 +588,19 @@ textarea.dshc-input { min-height: 64px; resize: vertical; }
 .dshc-steps { margin: 0 0 12px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .dshc-steps summary { cursor: pointer; color: var(--dsw-alias-link); }
 .dshc-steps ol { margin: 6px 0; padding-inline-start: 20px; }
+.dshc-commands { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 10px; }
+.dshc-commands p { margin: 0; }
+.commandBlock {
+  margin: 0;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: 11.5px/1.6 var(--dsh-font-mono, var(--ds-font-family-code, ui-monospace, monospace));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .dshc-link { color: var(--dsw-alias-link); }
 .helpLinks { display: flex; flex-wrap: wrap; gap: 6px 10px; }
 .dshc-mono { color: var(--dsw-alias-label-secondary); font-size: 11px; overflow-wrap: anywhere; }
@@ -921,6 +934,54 @@ textarea.dshc-input { min-height: 64px; resize: vertical; }
   line-height: 22px;
 }
 .settingsLead { margin: 0; color: var(--dsw-alias-label-secondary); }
+.settingsHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.settingsHeader .settingsLead { flex: 1 1 260px; }
+
+.settingsDisclosure {
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l1));
+  border-radius: var(--dsw-radius-xl, 12px);
+  background: var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-1));
+}
+.settingsDisclosureSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  list-style: none;
+  cursor: pointer;
+}
+.settingsDisclosureSummary::-webkit-details-marker { display: none; }
+.settingsDisclosureSummary:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
+.settingsDisclosureText { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.settingsDisclosureMeta { overflow: hidden; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.settingsDisclosureChevron { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 16px; height: 16px; color: var(--dsw-alias-label-secondary); transition: transform 160ms ease; }
+.settingsDisclosure[open] .settingsDisclosureChevron { transform: rotate(180deg); }
+.settingsDisclosureActions { display: flex; align-items: center; gap: 8px; flex: none; }
+.settingsDisclosureCopy {
+  height: 24px;
+  padding: 0 9px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.settingsDisclosureCopy:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.settingsDisclosureCopy:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+.settingsDisclosureBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px 16px;
+  border-block-start: 0.5px solid var(--dsw-alias-border-l2);
+}
+.settingsConnectionForm { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.fieldWithAction { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.fieldWithAction > :first-child { flex: 1; min-width: 0; }
+.fieldAction { flex: none; white-space: nowrap; }
 .settingsCard {
   display: flex;
   flex-wrap: wrap;

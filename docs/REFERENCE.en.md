@@ -38,7 +38,7 @@ For the web version, replace `desktop` with `web`. Restart DSH after installatio
 
 ## Start using it: Three-step workflow
 
-1. **Connect calendar**: Open Calendar in the sidebar, choose a provider in connection settings, test the connection, and save.
+1. **Connect calendar**: Open Settings → Calendar → Calendar connection, choose a provider, test the connection, and save; then open Calendar in the sidebar.
 2. **Share free slots**: Open **Find available time**, search with your duration and buffer, then click **Copy free slots summary** to paste options into chat/email or **Create with this time** to review a draft.
 3. **Review with assistant**: Ask DSH chat to summarize your agenda and flag overlaps, or preview and import ICS entries in batches.
 

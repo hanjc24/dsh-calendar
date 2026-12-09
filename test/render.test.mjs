@@ -559,27 +559,6 @@ test('F2：焦点在面板外的普通宿主元素上，Esc 仍然兜底关掉�
   assert.notEqual(container.querySelector('.dshc-root'), null, '面板要留着');
 });
 
-test('F3：面板内两层同开，Esc 关最后打开的那层', async () => {
-  const { react, reactDomClient, components, win } = await setup({ primitives: true });
-  const { container } = await render(react, reactDomClient, react.createElement(components.CalendarPanel, { compact: true }));
-  const buttonByText = (text) => [...container.querySelectorAll('button')].find((b) => (b.textContent || '').indexOf(text) !== -1);
-  const newButton = buttonByText('新建日程');
-  assert.notEqual(newButton, undefined, '工具栏要有「新建日程」');
-  await react.act(async () => { newButton.dispatchEvent(new win.MouseEvent('click', { bubbles: true })); });
-  const connButton = buttonByText('连接设置');
-  assert.notEqual(connButton, undefined, '工具栏要有「连接设置」');
-  await react.act(async () => { connButton.dispatchEvent(new win.MouseEvent('click', { bubbles: true })); });
-  const modalTexts = () => [...win.document.querySelectorAll('.fake-host-modal')].map((m) => m.textContent || '');
-  assert.equal(modalTexts().length, 2, '两层都要在');
-  await react.act(async () => { win.document.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-  assert.equal(modalTexts().length, 1, '第一次 Esc 只关一层');
-  assert.equal(/CalDAV 连接设置/.test(modalTexts()[0]), false, '先关的应该是后打开的连接设置');
-  await react.act(async () => { win.document.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-  assert.equal(modalTexts().length, 0, '第二次 Esc 关掉剩下的新建表单');
-  assert.notEqual(container.querySelector('.dshc-root'), null, '面板不能被一起关掉');
-});
-
-
 /** 等到条件成立（面板里都是「先探测连接、再列表」的异步链，固定 sleep 很脆）。 */
 async function until(react, predicate, label = '条件') {
   for (let i = 0; i < 60; i++) {
@@ -589,16 +568,35 @@ async function until(react, predicate, label = '条件') {
   assert.fail('等待超时：' + label);
 }
 
-test('首次打开未连接日历：复用共享空状态，并给出两条真实出路', async () => {
+test('首次打开未连接日历：空状态保留示例入口并指向设置页', async () => {
   const { react, reactDomClient, components, win } = await setup({ notConfigured: true });
   const { container, root } = await render(react, reactDomClient, react.createElement(components.CalendarPanel, {}));
   try {
     await until(react, () => container.querySelector('.w-empty') !== null, '未配置空状态');
     assert.equal(container.querySelector('.dshc-empty'), null, '不要再手写 .dshc-empty');
     const labels = [...container.querySelectorAll('.w-empty button')].map(node => node.textContent.trim());
-    assert.ok(labels.includes('连接设置'), '空状态要能直接打开连接设置，实际：' + labels.join('/'));
+    assert.equal(labels.includes('连接设置'), false, '工作台不再提供连接入口');
     assert.ok(labels.includes('查看示例'), '空状态要保留示例入口，实际：' + labels.join('/'));
+    assert.match(container.textContent, /设置 → 日历/, '空状态要指向设置页');
   } finally { await react.act(async () => root.unmount()); win.close(); }
+});
+
+test('connection changes in Settings refresh the open workbench', async () => {
+  const { react, reactDomClient, components, win, apiCalls } = await setup();
+  const { root } = await render(react, reactDomClient, react.createElement(components.CalendarPanel, {}));
+  try {
+    for (let i = 0; i < 40 && !apiCalls.some(call => call.body?.action === 'connection'); i++) {
+      await react.act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+    }
+    const before = apiCalls.filter(call => call.body?.action === 'connection').length;
+    await react.act(async () => { win.dispatchEvent(new win.Event('dsh-calendar:connection-change')); });
+    await react.act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
+    const after = apiCalls.filter(call => call.body?.action === 'connection').length;
+    assert.ok(after > before, 'settings connection changes must refetch the connection');
+  } finally {
+    await react.act(async () => root.unmount());
+    win.close();
+  }
 });
 
 test('月视图的日期格有完整可及名，今天带 aria-current', async () => {
@@ -617,18 +615,15 @@ test('月视图的日期格有完整可及名，今天带 aria-current', async (
   assert.equal(today.getAttribute('aria-current'), 'date');
 });
 
-test('未连接日历时「新建日程」不是死按钮：打开连接设置并说明原因', async () => {
+test('未连接日历时「新建日程」不是死按钮：提示去设置页配置连接', async () => {
   const { react, reactDomClient, components, win } = await setup({ notConfigured: true });
   const { container, root } = await render(react, reactDomClient, react.createElement(components.CalendarPanel, {}));
   try {
     await until(react, () => [...container.querySelectorAll('button')].some(node => node.textContent.trim() === '新建日程' && node.disabled === false), '可用的新建日程按钮');
     const create = [...container.querySelectorAll('button')].find(node => node.textContent.trim() === '新建日程');
     await react.act(async () => create.click());
-    assert.match(container.textContent, /请先连接日历/, '要告诉用户为什么没进新建表单');
-    const modal = container.querySelector('.dshc-modal');
-    assert.notEqual(modal, null, '要顺手把连接设置打开');
-    assert.equal(modal.getAttribute('role'), 'dialog', '兜底对话框要有 dialog 语义');
-    assert.equal(modal.getAttribute('aria-modal'), 'true');
+    assert.match(container.textContent, /设置 → 日历/, '要告诉用户去哪里配置连接');
+    assert.equal(container.querySelector('.dshc-modal'), null, '工作台不再弹出连接设置');
   } finally { await react.act(async () => root.unmount()); win.close(); }
 });
 

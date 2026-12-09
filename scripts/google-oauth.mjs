@@ -9,6 +9,10 @@
  *   （也可用环境变量 DSH_CALENDAR_CLIENT_ID / DSH_CALENDAR_CLIENT_SECRET）
  *
  * 可选：--scope calendar|calendar.readonly  --port <n>  --no-open  --timeout <秒>  --token-url <url>（仅测试）
+ *
+ * 浏览器不在 DSH 机器上时：用固定端口 + --no-open，并在本地开隧道。
+ *   node scripts/google-oauth.mjs ... --port 40051 --no-open
+ *   ssh -L 40051:127.0.0.1:40051 用户名@服务器
  */
 import { createServer } from 'node:http'
 import { createHash, randomBytes } from 'node:crypto'
@@ -131,7 +135,11 @@ export function parseArgs(argv, env = process.env) {
     if (arg === '--client-id') out.clientId = next() ?? ''
     else if (arg === '--client-secret') out.clientSecret = next() ?? ''
     else if (arg === '--scope') out.scope = (next() ?? 'calendar') === 'calendar.readonly' ? SCOPE_READONLY : SCOPE_FULL
-    else if (arg === '--port') out.port = Number(next() ?? 0) || 0
+    else if (arg === '--port') {
+      const port = Number(next() ?? 0)
+      if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('--port 必须是 0-65535 的整数')
+      out.port = port
+    }
     else if (arg === '--no-open') out.open = false
     else if (arg === '--timeout') out.timeoutSeconds = Number(next() ?? 300) || 300
     else if (arg === '--token-url') out.tokenUrl = next()
@@ -191,7 +199,13 @@ export async function runFlow(options) {
     else resolveCode(decodeURIComponent(code))
   })
   await new Promise((resolve, reject) => {
-    server.once('error', reject)
+    server.once('error', error => {
+      if (error && error.code === 'EADDRINUSE') {
+        reject(new Error('回调端口 ' + options.port + ' 已被占用：换一个 --port，或先停掉占用该端口的进程（SSH 隧道也要同步改端口）'))
+        return
+      }
+      reject(error)
+    })
     server.listen(options.port, '127.0.0.1', resolve)
   })
   const address = server.address()
@@ -207,6 +221,13 @@ export async function runFlow(options) {
     const rejected = await checkAuthUrl(authUrl, options.fetchImpl)
     if (rejected !== undefined) {
       throw new Error('Google 拒绝了授权地址（' + rejected + '）。常见原因：clientId 是列表里的截断显示、客户端类型不是「桌面应用」、或 URL 在终端里被换行截断；也可能是该客户端所属项目没配 OAuth 同意屏。')
+    }
+    console.log('')
+    console.log('本地回调：' + redirectUri)
+    if (options.port !== 0) {
+      console.log('固定端口模式。如果浏览器不在本机，先在本地执行：')
+      console.log('  ssh -L ' + port + ':127.0.0.1:' + port + ' 用户名@这台服务器')
+      console.log('隧道端口必须与 --port 一致。')
     }
     console.log('')
     console.log('1) 用你的 Google 账号打开下面这个链接授权：')
@@ -251,10 +272,18 @@ async function fillMissing(options) {
 }
 
 async function main() {
-  const options = parseArgs(process.argv.slice(2))
+  let options
+  try {
+    options = parseArgs(process.argv.slice(2))
+  } catch (error) {
+    console.error('❌ ' + (error instanceof Error ? error.message : String(error)))
+    process.exitCode = 1
+    return
+  }
   if (options.help === true) {
     console.log('用法：node scripts/google-oauth.mjs --client-id <id> --client-secret <secret>')
     console.log('可选：--scope calendar|calendar.readonly  --port <n>  --no-open  --timeout <秒>')
+    console.log('SSH 隧道示例：--port 40051 --no-open，然后本地执行 ssh -L 40051:127.0.0.1:40051 用户名@服务器')
     return
   }
   // 命令行里给了就先用（并做自检）；没给就交互式问 —— 直接敲命令即可，不用记参数。
@@ -268,7 +297,9 @@ async function main() {
     console.log('✅ 拿到 refresh token：')
     console.log('   ' + result.refreshToken)
     console.log('')
-    console.log('把它连同 clientId / clientSecret 填进面板的「连接设置」（provider 选 Google，calendarId 填你的 Gmail 地址）。')
+    console.log('把它连同 clientId / clientSecret 填进「设置 → 日历 → 日历连接」（provider 选 Google）。')
+    console.log('calendarId 填你的 Gmail 地址，或 Google Calendar → 设置 → 集成日历里的子日历 ID（群组日历通常以 @group.calendar.google.com 结尾）。')
+    console.log('scope 使用完整的 .../auth/calendar 才能写入；只读 scope 只能读取。')
     console.log('提示：OAuth 同意屏还停在「测试」状态时 refresh token 只有 7 天有效，到「OAuth 同意屏幕」点「发布应用」即可长期有效。')
   }).catch((error) => {
     console.error('❌ ' + (error instanceof Error ? error.message : String(error)))

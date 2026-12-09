@@ -44,11 +44,11 @@ DeepSeek Harness（`>=0.2.2-rc.3`）原生日历工作台：默认 **DSH 原生*
 dsh plugin --profile desktop add dsh-calendar
 ```
 
-网页版将 `desktop` 改为 `web`，安装后重启 DSH。宿主要求：`>=0.2.2-rc.3`。
+网页版将 `desktop` 改为 `web`，安装后重启 DSH。宿主要求：`>=0.2.2-rc.3`。Google OAuth 的 refresh token 获取、SSH 隧道与常见报错见 [完整说明的 Google 授权部分](https://github.com/STARDUSTLC666/dsh-calendar/blob/main/docs/USAGE.md#google-oauth)。
 
 ## 开始使用
 
-1. **连接日历或试看示例**：打开左侧栏「日历」进入工作台（默认 DSH 原生布局），在「连接」选择 iCloud / Google / Nextcloud / 自建 CalDAV，先「测试连接」再保存（也可先点「查看示例」）。
+1. **连接日历或试看示例**：打开「设置 → 日历 → 日历连接」，选择 iCloud / Google / Nextcloud / 自建 CalDAV，先「测试连接」再保存；随后从左侧栏「日历」进入工作台（默认 DSH 原生布局），也可先点「查看示例」。
 2. **切换视图与查找空档**：按 `M / W / A` 切视图，按 `F` 设定时长与缓冲查找空闲时段，一键复制邀约文案或套用此时段建稿。
 3. **冲突核对与助手协作**：点 `+ 快速新建` 从文字/截图生成草稿或预览导入 `.ics`，随时点顶栏 `? 引导` 重温导览并复制对话指令。
 

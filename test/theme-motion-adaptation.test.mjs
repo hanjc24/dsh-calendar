@@ -73,6 +73,10 @@ test('appearance lives in Settings; style, font, layout and palette update the w
     );
     assert.ok(probe.CSS.toLowerCase().includes('#f6f3ec'), 'gazette newsprint surface present in CSS');
 
+    const appearanceSummary = [...settingsSection.querySelectorAll('summary')].find(el => /界面风格|Appearance/.test(el.textContent || ''));
+    assert.ok(appearanceSummary, 'settings exposes a collapsible appearance section');
+    await react.act(async () => { appearanceSummary.click(); });
+
     const pixelOption = [...settingsSection.querySelectorAll('button')].find(el => /8-Bit/.test(el.textContent || ''));
     assert.ok(pixelOption, 'settings exposes the 8-Bit style option');
     await react.act(async () => { pixelOption.click(); });
@@ -159,6 +163,51 @@ test('appearance lives in Settings; style, font, layout and palette update the w
     assert.equal(rootSection.getAttribute('data-dsh-style'), 'harness');
     assert.equal(rootSection.getAttribute('data-calendar-layout'), 'native');
     assert.equal(rootSection.style.getPropertyValue('--dsw-alias-accent'), '', 'default palette leaves accent to the host');
+  } finally {
+    await unmount();
+  }
+});
+
+test('settings connection group reports status, copies the calendar ID and embeds the form', async () => {
+  const { win, react, probe, render } = await mountEnv();
+  const baseFetch = win.fetch;
+  win.fetch = async (url, init) => {
+    const body = init && init.body ? JSON.parse(String(init.body)) : {};
+    if (body.action === 'connection') {
+      return { ok: true, status: 200, json: async () => ({ ok: true, value: { configured: true, provider: 'google', calendarId: 'cal-123@group.calendar.google.com', settingsAvailable: true, hasClientSecret: true, hasRefreshToken: true } }) };
+    }
+    return baseFetch(url, init);
+  };
+  globalThis.fetch = win.fetch;
+  let copied = '';
+  Object.defineProperty(win.navigator, 'clipboard', { value: { async writeText(value) { copied = String(value); } }, configurable: true });
+  try { Object.defineProperty(globalThis, 'navigator', { value: win.navigator, configurable: true }); } catch { /* ignore */ }
+  const { container, unmount } = await render(react.createElement(probe.CalendarSettingsSection, { close() {} }));
+  try {
+    let summary = null;
+    for (let i = 0; i < 40; i++) {
+      summary = [...container.querySelectorAll('summary')].find(el => /日历连接|Calendar connection/.test(el.textContent || ''));
+      if (summary && !/读取连接|Loading connection/.test(summary.textContent || '')) break;
+      await react.act(async () => new Promise(resolve => setTimeout(resolve, 10)));
+    }
+    assert.ok(summary, 'settings renders the calendar connection disclosure');
+    assert.match(summary.textContent || '', /Google · 已连接|Google · Connected/, 'summary shows a short provider/status line instead of the full ID');
+    assert.doesNotMatch(summary.textContent || '', /cal-123/, 'summary must not dump the full calendar ID');
+    const details = summary.parentElement;
+    assert.equal(details.open, false, 'connection starts collapsed');
+    const summaryCopy = summary.querySelector('button');
+    assert.ok(summaryCopy, 'summary exposes a copy button for the calendar ID');
+    await react.act(async () => { summaryCopy.click(); });
+    assert.equal(copied, 'cal-123@group.calendar.google.com', 'summary copy uses the full calendar ID');
+    assert.equal(details.open, false, 'copying must not expand the connection section');
+    await react.act(async () => { summary.click(); });
+    assert.equal(details.open, true, 'connection form expands');
+    const fieldCopy = container.querySelector('input[id$="-calendarId"]').parentElement.querySelector('button');
+    assert.ok(fieldCopy, 'the calendar ID field has its own copy button');
+    await react.act(async () => { fieldCopy.click(); });
+    assert.equal(copied, 'cal-123@group.calendar.google.com');
+    assert.equal(details.open, true, 'field copy keeps the section open');
+    assert.ok([...container.querySelectorAll('button')].some(button => /保存并启用|Save and enable/.test(button.textContent || '')), 'the embedded form has its save action');
   } finally {
     await unmount();
   }

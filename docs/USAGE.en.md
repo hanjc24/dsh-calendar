@@ -30,9 +30,9 @@ Then restart the web service. To clean up fully, also remove the plugin entry fr
 
 ## Configuration
 
-**Recommended: configure it in the panel (0.6.0+)**
+**Recommended: configure it in Settings → Calendar**
 
-Open「Connection」in the panel toolbar, pick a provider, fill in the address and account, hit **Test connection** (it really lists the next 30 days) and then **Save and enable**. The tools pick the new configuration up on their next call — no restart, no YAML editing.
+Expand **Calendar connection**, pick a provider, fill in the address and account, hit **Test connection** (it really lists the next 30 days) and then **Save and enable**. The calendar ID has copy buttons in both the connection summary and the form; copying never changes the section's expanded state. The tools pick the new configuration up on their next call — no restart, no YAML editing.
 
 Harness 0.1.7 and later use the host settings service to update the profile's `calendar` entry immediately; older versions use the `dsh-calendar` namespace in `settings.yaml`. Passwords, client secrets and refresh tokens are never filled back into the browser. If the host settings service is unavailable, the plugin uses `$DSH_HOME/data/dsh-calendar/connection.json` and shows the storage location. Existing configuration and environment credentials remain available as defaults.
 
@@ -99,6 +99,9 @@ export DSH_CALENDAR_REFRESH_TOKEN='your authorized refresh token'
 ```
 
 These credentials come from your own Google Cloud OAuth client and a user authorization, not an email app password. Follow the [Google CalDAV setup guide](https://developers.google.com/workspace/calendar/caldav/v2/guide) to enable the API and configure OAuth. Request `https://www.googleapis.com/auth/calendar` for calendar read/write and offline access (`access_type=offline`) to obtain a refresh token; see [Google's offline authorization documentation](https://developers.google.com/identity/protocols/oauth2/web-server#offline). Supply an already authorized refresh token, or mint one with the helper below.
+
+#### Google OAuth
+
 **Getting a refresh token (one command)**: register the client as a **Desktop app**, then:
 
 ```bash
@@ -108,7 +111,20 @@ node scripts/google-oauth.mjs --client-id <your clientId> --client-secret <your 
 
 The script spins up a **one-shot local callback** (`http://127.0.0.1:<random port>/`), opens the browser for consent, exchanges the code and prints the refresh token — no hand-built URLs, no third-party playground.
 
-Paste it into the panel’s「Connection」form (provider Google, calendarId = your Gmail address), or use the `DSH_CALENDAR_CLIENT_ID` / `DSH_CALENDAR_CLIENT_SECRET` / `DSH_CALENDAR_REFRESH_TOKEN` environment variables.
+If DSH runs on a headless server while your browser is local, pin the callback port and disable auto-open:
+
+```bash
+cd <plugin directory>
+node scripts/google-oauth.mjs --client-id <clientId> --client-secret <clientSecret> --port 40051 --no-open
+```
+
+Then tunnel from your machine (the tunnel port must match `--port`) and open the authorization URL the script prints:
+
+```bash
+ssh -L 40051:127.0.0.1:40051 user@server
+```
+
+Paste it into Settings → Calendar → Calendar connection (provider Google; calendarId is your Gmail address or a subcalendar ID from Google Calendar → Settings → Integrate calendar, where group calendars usually end with @group.calendar.google.com), or use the `DSH_CALENDAR_CLIENT_ID` / `DSH_CALENDAR_CLIENT_SECRET` / `DSH_CALENDAR_REFRESH_TOKEN` environment variables.
 
 > For an external OAuth app in **Testing**, a refresh token with Calendar scopes normally expires after seven days. Follow Google's requirements for production configuration. Production status does not guarantee a permanent token: revoked access, inactivity or administrator policy can still invalidate it. See the official rules below.
 
@@ -186,16 +202,16 @@ The stable event identifier `uid` is the CalDAV href (full object URL); `calenda
 
 ## Settings entry, time and appearance
 
-Settings → Calendar holds the workbench entry, time & view (display timezone, week start hour) and appearance (layout, style, font, event palette); the full workbench lives under Calendar in the left sidebar.
+Settings → Calendar stacks a collapsible **Calendar connection**, a collapsible **Appearance** section, and **Time & view** (display timezone, week start hour); the page also keeps an **Open calendar workbench** action. The full workbench lives under Calendar in the left sidebar.
 
 The **display timezone** controls date grouping, clock times and new/rescheduled events; the **week start hour** defaults to 08:00 and only changes where the week view scrolls first, so earlier hours remain available.
 
-- **Three views**: month (6×7 grid, today highlighted, click a cell to create), week (24-hour time grid starting at 07:00, overlapping events side by side) and agenda (grouped by day). The panel **remembers the view you used last**.
+- **Three views**: month (6×7 grid, today highlighted, click a cell to create), week (24-hour time grid opening at 08:00 by default, overlapping events side by side) and agenda (grouped by day). The panel **remembers the view you used last**.
 - **Drag to reschedule**: in the week view drag an event up/down to change the time, left/right to change the day (15-minute snapping), and drag its bottom edge to change the duration. A drop preview shows where it lands and turns yellow when it overlaps something (overlaps are allowed, it is only a warning). Keyboard works too: `↑/↓` 15 minutes, `Shift+↑/↓` an hour, `←/→` a day, `Esc` cancels mid-drag. Every move offers a 5-second undo and rolls back (then re-reads the server) if the request fails. **Recurring events and events longer than 24 hours cannot be dragged yet** — edit those in the details drawer.
 - **Click to edit**: open any event in the right-hand drawer — time, duration, a human-readable repeat rule (`FREQ=WEEKLY;COUNT=6` → "weekly (6 times)"), location, notes, one-click uid copy — then edit or delete (deletion asks twice).
 - **Create**: title, date, start/end, all-day, location, notes, repeat (daily/weekly/monthly/yearly, or a raw RRULE).
 - **Conflict notice**: before saving, overlapping events are listed and you are asked whether to continue.
-- **Configurable from the panel itself**: without a CalDAV account the panel shows guidance whose「Connection」button opens the form (test first, then save); a clearly labelled sample is one click away and never pretends to be your real calendar.
+- **Configurable from Settings**: without a CalDAV account the workbench points to Settings → Calendar, where the connection form expands (test first, then save); a clearly labelled sample is one click away and never pretends to be your real calendar.
 - **Theme and locale aware**: colours come from the host design tokens (`--dsw-*`), so light/dark themes follow automatically; copy follows Settings → General.
 - **Security**: the panel talks to the plugin's host-authenticated routes under `/api/dsh-calendar/*` (`/api/dsh-calendar/settings`, `/api/dsh-calendar/draft`, `/api/dsh-calendar/import`), supporting reverse-proxy subpaths and DSH Desktop while enforcing Origin, Sec-Fetch-Site, and Content-Type checks on writes; legacy loopback routes `/_dsh/dsh-calendar/*` remain available in single-user mode, and credentials are never echoed back.
 
