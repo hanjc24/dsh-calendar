@@ -226,12 +226,12 @@ test('路由常量与面板一致（改一处忘另一处会被这条抓住）',
   assert.match(source, /"api\/dsh-calendar\/settings"/, '面板通过文档 base URI 访问同一路由，兼容反向代理子路径');
 });
 
-test('面板挂在宿主的 settings 槽位，并自带一个对话页悬浮按钮', async () => {
+test('面板挂在宿主的 settings 槽位，且不再向 document.body 挂悬浮按钮', async () => {
   const fs = await import('node:fs');
   const source = fs.readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
   assert.match(source, /ctx\.slots\.inject\("settings\.section"/, '设置页里要有「日历」一节');
-  assert.match(source, /require\("react-dom\/client"\)/, '悬浮面板自己挂 root，用的是平台 seed 里的 react-dom/client');
-  assert.match(source, /dshc-fab/, '对话页右下角的小按钮');
+  assert.doesNotMatch(source, /require\("react-dom\/client"\)/, '不再自己挂第二个 React root');
+  assert.doesNotMatch(source, /dshc-fab/, '右下角悬浮按钮已删除');
   assert.match(source, /--dsw-alias-bg-layer-1/, '配色走宿主设计令牌，深浅色主题自动跟随');
   assert.match(source, /export(s)?\.inject = inject/, 'inject 必须导出，否则 cordis 不会调用 apply');
 });

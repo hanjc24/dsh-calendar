@@ -1924,14 +1924,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     setTour(prev => ({ ...prev, open: false }));
                 }
             }, [layerOpen, tour.open]);
-            /** 让 Launcher 知道本面板里有没有浮层：宿主 Portal 的 Esc 不能被面板级监听抢走。 */
-            useEffect(() => {
-                const notify = typeof props.onLayerChange === "function" ? props.onLayerChange : null;
-                if (notify !== null)
-                    notify(layerOpen);
-                return () => { if (notify !== null)
-                    notify(false); };
-            }, [layerOpen]);
             /** 面板内浮层的打开顺序：Esc 关最后打开的那个，而不是按类型硬编码。 */
             const layerOrderRef = useRef([]);
             useEffect(() => {
@@ -2585,53 +2577,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
         }
         /** 左侧栏主工作台那一页。 */
         function CalendarSection({ workbench = false } = {}) { return h(CalendarPanel, { workbench }); }
-        /** 对话页右下角的小按钮 + 悬浮面板（自己挂 root，不占用宿主槽位）。 */
-        function Launcher() {
-            const [activePanel, setActivePanel] = useState(null);
-            useEffect(() => {
-                let layout;
-                try { layout = calendarHostContext?.get?.("layout") || calendarHostContext?.layout; } catch {}
-                const panelInfo = layout?.panelInfo;
-                if (!panelInfo) return;
-                const update = () => setActivePanel(panelInfo.getSnapshot().activePanelId);
-                update();
-                return panelInfo.subscribe(update);
-            }, []);
-            useUILanguage();
-            const [dshStyle] = useDshStyle(React);
-            const [dshFont] = useDshFont(React);
-            const [open, setOpen] = useState(false);
-            const [layerOpen, setLayerOpen] = useState(false);
-            useEffect(() => {
-                if (open !== true)
-                    return () => { };
-                const onKey = (event) => {
-                    if (event.key !== "Escape" || event.isComposing === true || event.defaultPrevented)
-                        return;
-                    // 浮层交给 CalendarPanel 的层栈；宿主 Portal 的 Esc 交给宿主组件。
-                    if (layerOpen === true)
-                        return;
-                    setOpen(false);
-                };
-                document.addEventListener("keydown", onKey);
-                return () => document.removeEventListener("keydown", onKey);
-            }, [open, layerOpen]);
-            if (activePanel) return null;
-            return h("div", null,
-                h("button", {
-                    type: "button",
-                    className: styles["dshc-fab"],
-                    "data-dsh-style": dshStyle,
-                    "data-dsh-font": dshFont,
-                    "data-window-drag-exclude": "",
-                    "aria-expanded": open,
-                    title: t("nav.title"),
-                    "aria-label": t("nav.title"),
-                    onClick: () => setOpen((value) => !value)
-                }, h(CalendarIcon, { size: 18 })),
-                open === true ? h("div", { className: styles["dshc-float"], "data-dsh-style": dshStyle, "data-dsh-font": dshFont, "data-window-drag-exclude": "" }, h(CalendarPanel, { compact: true, onLayerChange: setLayerOpen })) : null
-            );
-        }
         // ───────────────────────────── 挂载 ─────────────────────────────
         const inject = ["slots", "locale"];
         function apply(ctx) {
@@ -2680,39 +2625,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 }, CalendarSettingsSection));
             }
             catch (e) { /* 没有 slots 服务：仍是合法的插件，只是没有设置页 */ }
-            try {
-                ctx.effect(() => mountLauncher(), "dsh-calendar: floating panel");
-            }
-            catch (e) { /* 同上 */ }
-        }
-        /** 把悬浮面板挂到页面上；已经挂过（HMR / 重复 apply）就复用。 */
-        function mountLauncher() {
-            if (typeof document === "undefined" || document.body === null)
-                return () => { };
-            if (document.getElementById("dsh-calendar-root") !== null)
-                return () => { };
-            const host = document.createElement("div");
-            host.id = "dsh-calendar-root";
-            document.body.appendChild(host);
-            let root = null;
-            try {
-                const ReactDomClient = require("react-dom/client");
-                root = ReactDomClient.createRoot(host);
-                root.render(h(Launcher, {}));
-            }
-            catch (e) {
-                // 老宿主没有 react-dom/client 时不要静默留下一个空气泡：整个按钮一起撤掉。
-                host.remove();
-                return () => { };
-            }
-            return () => {
-                try {
-                    if (root !== null)
-                        root.unmount();
-                }
-                catch (e) { /* 卸载失败也要把节点摘掉 */ }
-                host.remove();
-            };
         }
         relocalize = () => { for (const update of languageListeners)
             update(); };

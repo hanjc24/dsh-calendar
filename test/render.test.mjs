@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 const SOURCE = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const EXPOSE = 'module.exports.__internals = { __components: { WeekView, MonthView, CalendarPanel, Launcher, ConnectionForm, AvailabilityPanel, CalendarSettingsSection }, __layer: { registerLayerEscape }, __host: { set: (ctx) => { calendarHostContext = ctx; } } };';
+const EXPOSE = 'module.exports.__internals = { __components: { WeekView, MonthView, CalendarPanel, ConnectionForm, AvailabilityPanel, CalendarSettingsSection }, __layer: { registerLayerEscape }, __host: { set: (ctx) => { calendarHostContext = ctx; } } };';
 if (!SOURCE.includes('return module.exports;')) throw new Error('client.js 装载契约变了，本测试的注入点要跟着改');
 const PATCHED = SOURCE.replace('return module.exports;', EXPOSE + '\nreturn module.exports;');
 
@@ -319,20 +319,17 @@ test('重复日程：拖动被挡住（不做重锚系列起点的危险写入�
   assert.match(inner, /if \(isRecurring\(event\)\) \{\s*notify\(t\("move\.recurringUnsupported"\)\);\s*return;\s*\}/, '面板层必须拦住重复日程');
 });
 
-test('Esc 分层关闭：先关新建表单，面板还在；再按一次才关面板', async () => {
+test('Esc 分层关闭：先关新建表单，面板还在', async () => {
   const { react, reactDomClient, components, win } = await setup();
-  const { container } = await render(react, reactDomClient, react.createElement(components.Launcher, {}));
-  await react.act(async () => { container.querySelector('.dshc-fab').dispatchEvent(new win.MouseEvent('click', { bubbles: true })); });
-  assert.notEqual(container.querySelector('.dshc-float'), null, '点浮标后日历面板要打开');
+  const { container } = await render(react, reactDomClient, react.createElement(components.CalendarPanel, { compact: true }));
+  assert.notEqual(container.querySelector('.dshc-root'), null, '日历面板要渲染');
   const newButton = [...container.querySelectorAll('button')].find((b) => /新建日程|New event/.test(b.textContent || ''));
   assert.notEqual(newButton, undefined, '工具栏要有「新建日程」');
   await react.act(async () => { newButton.dispatchEvent(new win.MouseEvent('click', { bubbles: true })); });
   assert.notEqual(container.querySelector('.dshc-modalwrap'), null, '新建表单要打开（jsdom 无宿主 Modal，走自绘兜底）');
   await react.act(async () => { win.document.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
   assert.equal(container.querySelector('.dshc-modalwrap'), null, 'Esc 第一下先关表单');
-  assert.notEqual(container.querySelector('.dshc-float'), null, '不能顺手把日历面板关掉（回归：0.8.1 会一起关）');
-  await react.act(async () => { win.document.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-  assert.equal(container.querySelector('.dshc-float'), null, '没有浮层时 Esc 仍然关面板');
+  assert.notEqual(container.querySelector('.dshc-root'), null, '表单关闭后面板还要留着');
 });
 
 test('设置页只留说明与工作台入口，不再内嵌完整日历面板', async () => {
@@ -381,8 +378,7 @@ test('Esc 分层关闭：详情抽屉也只关自己一层（不关面板、不�
   };
   // 插件里的 api() 走的是模块作用域的 fetch（测试里即 globalThis.fetch），不是 jsdom 的 win.fetch。
   globalThis.fetch = win.fetch;
-  const { container } = await render(react, reactDomClient, react.createElement(components.Launcher, {}));
-  await react.act(async () => { container.querySelector('.dshc-fab').dispatchEvent(new win.MouseEvent('click', { bubbles: true })); });
+  const { container } = await render(react, reactDomClient, react.createElement(components.CalendarPanel, { compact: true }));
   let chip = null;
   for (let i = 0; i < 40 && chip === null; i++) {
     await react.act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
@@ -393,9 +389,7 @@ test('Esc 分层关闭：详情抽屉也只关自己一层（不关面板、不�
   assert.notEqual(container.querySelector('.dshc-overlay'), null, '点芯片要打开详情抽屉');
   await react.act(async () => { win.document.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
   assert.equal(container.querySelector('.dshc-overlay'), null, 'Esc 先关详情抽屉');
-  assert.notEqual(container.querySelector('.dshc-float'), null, '面板要留着');
-  await react.act(async () => { win.document.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-  assert.equal(container.querySelector('.dshc-float'), null, '没有浮层时 Esc 仍然关面板');
+  assert.notEqual(container.querySelector('.dshc-root'), null, '抽屉关闭后面板要留着');
 });
 
 test('Esc 层栈：一次只关最上层 / 宿主 Portal 不抢 / IME 不关', async () => {
@@ -442,8 +436,7 @@ test('Esc 层栈：一次只关最上层 / 宿主 Portal 不抢 / IME 不关', a
 
 test('宿主 PRIM.Modal 的 Esc 由宿主自己关，日历面板不被顺手关掉', async () => {
   const { react, reactDomClient, components, win } = await setup({ primitives: true });
-  const { container } = await render(react, reactDomClient, react.createElement(components.Launcher, {}));
-  await react.act(async () => { container.querySelector('.dshc-fab').dispatchEvent(new win.MouseEvent('click', { bubbles: true })); });
+  const { container } = await render(react, reactDomClient, react.createElement(components.CalendarPanel, { compact: true }));
   const newButton = [...container.querySelectorAll('button')].find((b) => /新建日程|New event/.test(b.textContent || ''));
   assert.notEqual(newButton, undefined, '工具栏要有「新建日程」');
   await react.act(async () => { newButton.dispatchEvent(new win.MouseEvent('click', { bubbles: true })); });
@@ -452,9 +445,7 @@ test('宿主 PRIM.Modal 的 Esc 由宿主自己关，日历面板不被顺手关
   // Esc 的 target 在宿主 Portal 里：日历层栈必须让行，宿主自己的监听来关。
   await react.act(async () => { hostModal.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
   assert.equal(win.document.querySelector('.fake-host-modal'), null, '宿主 Modal 应该自己关掉');
-  assert.notEqual(container.querySelector('.dshc-float'), null, '日历面板不能被一起关掉');
-  await react.act(async () => { win.document.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-  assert.equal(container.querySelector('.dshc-float'), null, '没有浮层时 Esc 仍然关面板');
+  assert.notEqual(container.querySelector('.dshc-root'), null, '日历面板不能被一起关掉');
 });
 
 const todayEventFor = (summary, uid) => {
@@ -465,7 +456,7 @@ const todayEventFor = (summary, uid) => {
   return sampleEvent({ uid, summary, start: iso(start), end: iso(end) });
 };
 
-/** 让 Launcher 面板里有一条今天的日程，并打开详情抽屉。 */
+/** 让日历面板里有一条今天的日程，并打开详情抽屉。 */
 async function openDrawerWithTodayEvent(react, reactDomClient, components, win, event) {
   win.fetch = async (url, init) => {
     const body = init && init.body ? JSON.parse(String(init.body)) : {};
@@ -475,8 +466,7 @@ async function openDrawerWithTodayEvent(react, reactDomClient, components, win, 
     return { ok: true, status: 200, json: async () => ({ ok: true, value }) };
   };
   globalThis.fetch = win.fetch;
-  const { container } = await render(react, reactDomClient, react.createElement(components.Launcher, {}));
-  await react.act(async () => { container.querySelector('.dshc-fab').dispatchEvent(new win.MouseEvent('click', { bubbles: true })); });
+  const { container } = await render(react, reactDomClient, react.createElement(components.CalendarPanel, { compact: true }));
   let chip = null;
   for (let i = 0; i < 40 && chip === null; i++) {
     await react.act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
@@ -521,11 +511,11 @@ test('F1：宿主高层 Modal 盖在日历抽屉上（焦点还在日历里）�
   assert.notEqual(container.querySelector('.dshc-overlay'), null, '日历抽屉不能被抢关');
   await react.act(async () => { win.document.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
   assert.equal(container.querySelector('.dshc-overlay'), null, '宿主关掉后，Esc 回到日历层');
-  assert.notEqual(container.querySelector('.dshc-float'), null, '面板要留着');
+  assert.notEqual(container.querySelector('.dshc-root'), null, '面板要留着');
   win.document.removeEventListener('keydown', closeForeign);
 });
 
-test('F2：焦点在面板外的普通宿主元素上，Esc 仍然兜底关掉日历浮层', async () => {
+test('F2：焦点在面板外的普通宿主元素上，Esc 仍然兜底关掉日历层', async () => {
   const { react, reactDomClient, components, win } = await setup();
   const { container } = await openDrawerWithTodayEvent(react, reactDomClient, components, win, todayEventFor('普通宿主焦点', 'uid-f2'));
   const hostButton = win.document.createElement('button');
@@ -534,13 +524,12 @@ test('F2：焦点在面板外的普通宿主元素上，Esc 仍然兜底关掉�
   hostButton.focus();
   await react.act(async () => { hostButton.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
   assert.equal(container.querySelector('.dshc-overlay'), null, '普通宿主元素上的 Esc 也要关掉日历浮层');
-  assert.notEqual(container.querySelector('.dshc-float'), null, '面板要留着');
+  assert.notEqual(container.querySelector('.dshc-root'), null, '面板要留着');
 });
 
 test('F3：面板内两层同开，Esc 关最后打开的那层', async () => {
   const { react, reactDomClient, components, win } = await setup({ primitives: true });
-  const { container } = await render(react, reactDomClient, react.createElement(components.Launcher, {}));
-  await react.act(async () => { container.querySelector('.dshc-fab').dispatchEvent(new win.MouseEvent('click', { bubbles: true })); });
+  const { container } = await render(react, reactDomClient, react.createElement(components.CalendarPanel, { compact: true }));
   const buttonByText = (text) => [...container.querySelectorAll('button')].find((b) => (b.textContent || '').indexOf(text) !== -1);
   const newButton = buttonByText('新建日程');
   assert.notEqual(newButton, undefined, '工具栏要有「新建日程」');
@@ -555,7 +544,7 @@ test('F3：面板内两层同开，Esc 关最后打开的那层', async () => {
   assert.equal(/CalDAV 连接设置/.test(modalTexts()[0]), false, '先关的应该是后打开的连接设置');
   await react.act(async () => { win.document.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
   assert.equal(modalTexts().length, 0, '第二次 Esc 关掉剩下的新建表单');
-  assert.notEqual(container.querySelector('.dshc-float'), null, '面板不能被一起关掉');
+  assert.notEqual(container.querySelector('.dshc-root'), null, '面板不能被一起关掉');
 });
 
 

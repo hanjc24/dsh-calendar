@@ -14,8 +14,8 @@
   padding-inline-start: var(--dsh-frame-leading-clearance, 0px);
 }
 
-.dshc-root *, .dialog *, .dshc-float, .dshc-fab { box-sizing: border-box; }
-.dshc-root:focus-visible, .dshc-root :focus-visible, .dialog :focus-visible, .dshc-fab:focus-visible {
+.dshc-root *, .dialog * { box-sizing: border-box; }
+.dshc-root:focus-visible, .dshc-root :focus-visible, .dialog :focus-visible {
   outline: 2px solid var(--dsw-alias-state-business-primary);
   outline-offset: -2px;
 }
@@ -1011,41 +1011,6 @@ textarea.dshc-input { min-height: 64px; resize: vertical; }
 }
 .settingsReset:hover { background: var(--dsw-alias-interactive-bg-hover); }
 
-.dshc-fab {
-  position: fixed;
-  inset-inline-end: 18px;
-  bottom: 88px;
-  z-index: 55;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  box-shadow: var(--dsw-elevation-prominent);
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
-  cursor: pointer;
-}
-.dshc-fab[aria-expanded="true"] {
-  background: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-alias-button-primary-ink, var(--dsw-alias-bg-base));
-}
-.dshc-float {
-  position: fixed;
-  inset-inline-end: 18px;
-  bottom: 136px;
-  z-index: 56;
-  width: min(760px, calc(100vw - 36px));
-  max-height: min(calc(100dvh - 155px), 720px);
-  overflow: auto;
-  border: 0;
-  border-radius: var(--dsw-radius-panel);
-  box-shadow: var(--dsw-elevation-prominent);
-  background: var(--dsw-alias-bg-base);
-}
-
 .layoutFloating {
   --calendar-rail-gap: 10px;
   background: var(--dsw-alias-bg-base);
@@ -1118,7 +1083,6 @@ textarea.dshc-input { min-height: 64px; resize: vertical; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .dshc-float,
   .dshc-undo {
     opacity: 1;
     translate: 0px 0px;
@@ -1127,7 +1091,6 @@ textarea.dshc-input { min-height: 64px; resize: vertical; }
       translate 180ms var(--dsh-ease-out, ease-out);
   }
   @starting-style {
-    .dshc-float,
     .dshc-undo {
       opacity: 0;
       translate: 0px 6px;

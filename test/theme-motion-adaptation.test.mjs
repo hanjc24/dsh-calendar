@@ -129,28 +129,18 @@ test('appearance lives in Settings; style, font, layout and palette update the w
   }
 });
 
-test('floating Launcher and SVG micro-animation icons expose data-window-drag-exclude, data-dsh-icon, and reduced-motion rules', async () => {
+test('workbench SVG micro-animation icons and reduced-motion rules stay intact', async () => {
   const { win, react, probe, render } = await mountEnv();
   await react.act(async () => {
     probe.writeDshStyle('mint', win);
     probe.writeDshFont('retro98', win);
   });
-  const { container, unmount } = await render(react.createElement(probe.Launcher, {}));
+  const { container, unmount } = await render(react.createElement(probe.CalendarPanel, { workbench: true }));
   try {
-    const fab = container.querySelector('.dshc-fab');
-    assert.ok(fab);
-    assert.equal(fab.getAttribute('data-dsh-style'), 'mint');
-    assert.equal(fab.getAttribute('data-dsh-font'), 'retro98');
-    assert.equal(fab.hasAttribute('data-window-drag-exclude'), true);
-
-    await react.act(async () => {
-      fab.click();
-    });
-    const floatPanel = container.querySelector('.dshc-float');
-    assert.ok(floatPanel);
-    assert.equal(floatPanel.getAttribute('data-dsh-style'), 'mint');
-    assert.equal(floatPanel.getAttribute('data-dsh-font'), 'retro98');
-    assert.equal(floatPanel.hasAttribute('data-window-drag-exclude'), true);
+    const root = container.querySelector('.dshc-root');
+    assert.ok(root);
+    assert.equal(root.getAttribute('data-dsh-style'), 'mint');
+    assert.equal(root.getAttribute('data-dsh-font'), 'retro98');
 
     const icons = [...container.querySelectorAll('svg[data-dsh-icon]')].map(el => el.getAttribute('data-dsh-icon'));
     for (const expected of ['calendar', 'left', 'right', 'refresh']) {
