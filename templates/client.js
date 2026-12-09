@@ -1287,27 +1287,69 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 { uid: "demo://sync", summary: "与同事同步", start: at(2, 16, 0), end: at(2, 16, 30), allDay: false, location: "线上", description: "同步进度与下一步安排", isOccurrence: false }
             ];
         }
-        /** 拉一个时间窗的事件；demo 为真时用示例数据，不打网络。 */
+        const CALENDAR_DATA_CACHE = new Map();
+        const CALENDAR_DATA_CACHE_LIMIT = 12;
+        const CALENDAR_AUTO_REFRESH_MS = 60000;
+        function calendarDataCacheKey(range) { return range.start + "|" + range.end; }
+        function readCalendarDataCache(key) {
+            const hit = CALENDAR_DATA_CACHE.get(key);
+            if (!hit) return null;
+            CALENDAR_DATA_CACHE.delete(key);
+            CALENDAR_DATA_CACHE.set(key, hit);
+            return hit;
+        }
+        function writeCalendarDataCache(key, events) {
+            CALENDAR_DATA_CACHE.delete(key);
+            CALENDAR_DATA_CACHE.set(key, { events, at: Date.now() });
+            while (CALENDAR_DATA_CACHE.size > CALENDAR_DATA_CACHE_LIMIT) {
+                const oldest = CALENDAR_DATA_CACHE.keys().next().value;
+                CALENDAR_DATA_CACHE.delete(oldest);
+            }
+        }
+        function clearCalendarDataCache() { CALENDAR_DATA_CACHE.clear(); }
+
+        /** 拉一个时间窗的事件；先回放缓存，再在后台刷新。demo 为真时不打网络。 */
         function useCalendarData(range, reloadToken, demo, configured) {
-            const [state, setState] = useState({ loading: true, error: null, events: [], configured: true });
+            const key = calendarDataCacheKey(range);
+            const [state, setState] = useState(() => {
+                const cached = demo ? null : readCalendarDataCache(key);
+                return {
+                    loading: true, error: null, events: cached ? cached.events : [],
+                    configured: true, ready: cached !== null, updatedAt: cached ? cached.at : 0
+                };
+            });
             useEffect(() => {
                 if (demo === true) {
-                    setState({ loading: false, error: null, events: demoEvents(), configured: true });
+                    setState({ loading: false, error: null, events: demoEvents(), configured: true, ready: true, updatedAt: Date.now() });
                     return () => { };
                 }
                 if (configured !== true) {
-                    setState({ loading: configured === null, error: null, events: [], configured: false });
+                    setState({ loading: configured === null, error: null, events: [], configured: false, ready: false, updatedAt: 0 });
                     return () => { };
                 }
                 let alive = true;
-                setState((prev) => ({ loading: true, error: null, events: prev.events, configured: prev.configured }));
+                const cached = readCalendarDataCache(key);
+                setState({
+                    loading: true, error: null, events: cached ? cached.events : [],
+                    configured: true, ready: cached !== null, updatedAt: cached ? cached.at : 0
+                });
                 api("list", { start: range.start, end: range.end, expand: true, maxOccurrences: 300 })
-                    .then((value) => { if (alive)
-                    setState({ loading: false, error: null, events: (value && value.events) || [], configured: true }); })
-                    .catch((error) => { if (alive)
-                    setState({ loading: false, error, events: [], configured: error && error.code !== "not-configured" }); });
+                    .then((value) => {
+                    if (!alive) return;
+                    const events = (value && value.events) || [];
+                    writeCalendarDataCache(key, events);
+                    setState({ loading: false, error: null, events, configured: true, ready: true, updatedAt: Date.now() });
+                })
+                    .catch((error) => {
+                    if (!alive) return;
+                    setState((prev) => ({
+                        loading: false, error, events: prev.events,
+                        configured: error && error.code !== "not-configured",
+                        ready: true, updatedAt: prev.updatedAt
+                    }));
+                });
                 return () => { alive = false; };
-            }, [range.start, range.end, reloadToken, demo, configured]);
+            }, [key, reloadToken, demo, configured]);
             return state;
         }
         // ───────────────────────────── 表单 ─────────────────────────────
@@ -2025,6 +2067,9 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             const [selected, setSelected] = useState(null);
             const [draft, setDraft] = useState(null);
             const [busy, setBusy] = useState(false);
+            const busyRef = useRef(false);
+            busyRef.current = busy;
+            const lastRefreshRef = useRef(Date.now());
             const [formError, setFormError] = useState(null);
             const [banner, setBanner] = useState(null);
             const [confirmDelete, setConfirmDelete] = useState(false);
@@ -2130,13 +2175,43 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 return () => { alive = false; };
             }, [reloadToken]);
             useEffect(() => {
-                const sync = () => setReloadToken((n) => n + 1);
+                const sync = () => {
+                    clearCalendarDataCache();
+                    lastRefreshRef.current = Date.now();
+                    setReloadToken((n) => n + 1);
+                };
                 window.addEventListener(CALENDAR_CONNECTION_EVENT, sync);
                 return () => window.removeEventListener(CALENDAR_CONNECTION_EVENT, sync);
             }, []);
             const range = useMemo(() => rangeOf(view, anchor), [view, timeZone, anchor.getFullYear(), anchor.getMonth(), anchor.getDate()]);
             const data = useCalendarData(range, reloadToken, demo, configured);
-            const reload = () => setReloadToken((n) => n + 1);
+            const dataLoadingRef = useRef(false);
+            dataLoadingRef.current = data.loading;
+            const reload = () => {
+                lastRefreshRef.current = Date.now();
+                setReloadToken((n) => n + 1);
+            };
+            useEffect(() => {
+                if (demo || configured !== true) return undefined;
+                const refresh = () => {
+                    if (document.visibilityState === "hidden" || layerOpenRef.current || busyRef.current || dataLoadingRef.current) return;
+                    const now = Date.now();
+                    if (now - lastRefreshRef.current < 15000) return;
+                    lastRefreshRef.current = now;
+                    setReloadToken((n) => n + 1);
+                };
+                const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+                const timer = setInterval(refresh, CALENDAR_AUTO_REFRESH_MS);
+                // 浏览器里是数字；Node 测试里是 Timeout，unref 避免挂住测试进程。
+                if (timer && typeof timer.unref === "function") timer.unref();
+                document.addEventListener("visibilitychange", onVisible);
+                window.addEventListener("focus", onVisible);
+                return () => {
+                    clearInterval(timer);
+                    document.removeEventListener("visibilitychange", onVisible);
+                    window.removeEventListener("focus", onVisible);
+                };
+            }, [demo, configured]);
             /** 渲染用的事件：把乐观改期叠加在服务器数据之上。 */
             const eventsWithMoves = useMemo(() => data.events.map((event) => {
                 const override = overrides[event.uid];
@@ -2568,10 +2643,10 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                         action: h(Btn, { onClick: () => setDemo(true) }, t("action.demo"))
                     }, h("p", null, t("state.notConfiguredHint")));
                 }
-                if (configured === null || (data.loading && data.events.length === 0)) {
-                    return h("div", { className: styles["dshc-grid"], role: "status", "aria-busy": true, "aria-label": t("state.loading") },
-                        Array.from({ length: configured === null ? 7 : 14 }, (_, key) =>
-                            h("div", { className: clsx(styles["dshc-skel"], "dsh-skeleton"), "data-dsh-skeleton": "rect", "data-animated": "true", key })));
+                if (configured === null || (data.loading && data.ready !== true)) {
+                    return h("div", { className: styles.loadingState, role: "status", "aria-busy": true, "aria-label": t("state.loading") },
+                        h("span", { className: styles.loadingSpinner, "aria-hidden": "true" }),
+                        h("p", null, t("state.loading")));
                 }
                 const calendarProps = { anchor, events: visibleEvents, conflicted, onPick: openEvent, onCreateAt: createAt, canCreate: !readOnly };
                 const calendar = view === "week"

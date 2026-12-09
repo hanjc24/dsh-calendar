@@ -364,6 +364,14 @@ test('CoachmarkTour (? 引导), spotlight + directional arrow, inline prompt cop
   }
 });
 
+test('workbench caches events, auto-refreshes, and uses a spinner instead of skeleton blocks', () => {
+  assert.match(SOURCE, /CALENDAR_DATA_CACHE/, 'event cache exists');
+  assert.match(SOURCE, /CALENDAR_AUTO_REFRESH_MS = 60000/, 'auto refresh interval is 60s');
+  assert.match(SOURCE, /readCalendarDataCache/, 'cached events are replayed before fetching');
+  assert.match(SOURCE, /loadingSpinner/, 'loading state uses a spinner');
+  assert.doesNotMatch(SOURCE, /dshc-skel/, 'skeleton blocks are gone');
+});
+
 test('v3 header, sliding tab indicator, shimmer skeleton, and row hover actions work in calendar', async () => {
   const now = new Date();
   const start = new Date(now.getTime() + 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');

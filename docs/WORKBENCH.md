@@ -10,9 +10,9 @@ Calendar workbench with clearer date navigation, views and event editing.
 
 Update the plugin, restart DSH and open its native sidebar panel (or More if it is not pinned). The Calendar entry in Settings holds the workbench entry, a collapsible calendar connection, time & view settings (display timezone, week start hour) and collapsible appearance settings. DSH owns sidebar order and pinning.
 
-界面跟随宿主中英文和深浅色，保留日程原文。工具栏左侧的日历按钮打开迷你月历，用于快速跳转日期；连接多个日历时，筛选按钮只列出日历名称，可逐个显示或隐藏。冲突状态在日历右下角显示。窄窗口中周网格可横向滚动。删除日程前需确认。
+界面跟随宿主中英文和深浅色，保留日程原文。工具栏左侧的日历按钮打开迷你月历，用于快速跳转日期；连接多个日历时，筛选按钮只列出日历名称，可逐个显示或隐藏。冲突状态在日历右下角显示。进入工作台先回放事件缓存，再后台刷新；前台每 60 秒自动刷新，切回窗口时补刷新，手动刷新保留；首次加载显示旋转提示。窄窗口中周网格可横向滚动。删除日程前需确认。
 
-The UI follows the host language and theme and shows event text as entered. The calendar button at the start of the toolbar opens a mini calendar for quick date jumps; when the connection has multiple calendars, a filter button lists their names so each can be shown or hidden. Conflicts appear in the calendar footer. The week grid scrolls horizontally in narrow windows. Deleting an event requires confirmation.
+The UI follows the host language and theme and shows event text as entered. The calendar button at the start of the toolbar opens a mini calendar for quick date jumps; when the connection has multiple calendars, a filter button lists their names so each can be shown or hidden. Conflicts appear in the calendar footer. Events replay from cache on entry and refresh in the background every 60 seconds while visible, on window focus, and via the manual refresh button; first load uses a spinner. The week grid scrolls horizontally in narrow windows. Deleting an event requires confirmation.
 
 工作台默认使用 **DSH 原生**布局，可在「设置 → 日历 → 外观」切换 DSH 原生、Arc 浮岛、Raycast 聚光和 Bento 卡片四种布局，以及 13 套设计风格、4 套事件配色与 8 套字体搭配（默认跟随宿主）。第二层工具栏展示日期导航、视图切换与刷新；下一场倒计时在日历左下角，冲突状态在右下角。工作台内置 4 步交互式「? 引导」导览。浏览器会记住布局、风格、配色、时区和周起始小时。焦点在工作台内时，`Ctrl/⌘ + Shift + K` 打开可搜索的快捷操作，`W`、`M`、`A` 切换周、月、议程，`N` 新建，`F` 查找空闲。
 
