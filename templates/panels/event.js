@@ -1,4 +1,4 @@
-function EventForm({ draft, events, onCancel, onSubmit, busy, error, source, original, onDelete, confirmDelete, setConfirmDelete }) {
+function EventForm({ draft, events, onCancel, onSubmit, busy, error, original, onDelete, confirmDelete, setConfirmDelete }) {
     const formId = useId();
     const [form, setForm] = useState(draft);
     const [smartOpen, setSmartOpen] = useState(false);
@@ -33,7 +33,6 @@ function EventForm({ draft, events, onCancel, onSubmit, busy, error, source, ori
     ) : null;
 
     const body = h(React.Fragment, null,
-        source ? h("p", { className: styles.draftHint }, calendarText("目标日历：", "Target calendar: ") + source) : null,
         !isEdit ? h("details", { className: styles["dshc-steps"], onToggle: event => setSmartOpen(event.currentTarget.open) },
             h("summary", null, calendarText("从文字或截图填写", "Fill from text or screenshot")),
             smartOpen ? h(CalendarDraftInput, { onFill: fillDraft, onBusy: setSmartBusy }) : null

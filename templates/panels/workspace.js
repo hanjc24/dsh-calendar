@@ -6,6 +6,10 @@ const CALENDAR_TIMEZONE_KEY = "dsh-calendar:timezone";
 const CALENDAR_TIMEZONE_EVENT = "dsh-calendar:timezone-change";
 const CALENDAR_WEEK_START_KEY = "dsh-calendar:week-start-hour";
 const CALENDAR_WEEK_START_EVENT = "dsh-calendar:week-start-change";
+const CALENDAR_WEEK_HEIGHT_KEY = "dsh-calendar:week-hour-height";
+const CALENDAR_WEEK_HEIGHT_EVENT = "dsh-calendar:week-hour-height-change";
+const CALENDAR_AUTO_REFRESH_KEY = "dsh-calendar:auto-refresh-seconds";
+const CALENDAR_AUTO_REFRESH_EVENT = "dsh-calendar:auto-refresh-change";
 const LAYOUT_CLASSES = {
     native: undefined,
     floating: styles.layoutFloating,
@@ -21,6 +25,8 @@ function calendarPreferenceEvent(key) {
     if (key === CALENDAR_LAYOUT_KEY) return CALENDAR_LAYOUT_EVENT;
     if (key === CALENDAR_TIMEZONE_KEY) return CALENDAR_TIMEZONE_EVENT;
     if (key === CALENDAR_WEEK_START_KEY) return CALENDAR_WEEK_START_EVENT;
+    if (key === CALENDAR_WEEK_HEIGHT_KEY) return CALENDAR_WEEK_HEIGHT_EVENT;
+    if (key === CALENDAR_AUTO_REFRESH_KEY) return CALENDAR_AUTO_REFRESH_EVENT;
     return CALENDAR_PALETTE_EVENT;
 }
 
@@ -65,6 +71,20 @@ function loadCalendarWeekStartHour() {
     if (stored === null || stored === "") return 8;
     const raw = Number(stored);
     return Number.isInteger(raw) && raw >= 0 && raw <= 23 ? raw : 8;
+}
+
+function loadCalendarWeekHourHeight() {
+    const stored = readCalendarPreference(CALENDAR_WEEK_HEIGHT_KEY);
+    if (stored === null || stored === "") return 44;
+    const raw = Number(stored);
+    return [36, 44, 52, 64, 80].includes(raw) ? raw : 44;
+}
+
+function loadCalendarAutoRefreshSeconds() {
+    const stored = readCalendarPreference(CALENDAR_AUTO_REFRESH_KEY);
+    if (stored === null || stored === "") return 60;
+    const raw = Number(stored);
+    return [0, 30, 60, 120, 300, 600].includes(raw) ? raw : 60;
 }
 
 function calendarLayoutOptions() {

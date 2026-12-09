@@ -48,6 +48,8 @@ function CalendarSettingsSection({ close } = {}) {
     const [palette, setPalette] = useCalendarPreference(CALENDAR_PALETTE_KEY, loadCalendarPalette, CALENDAR_PALETTE_EVENT);
     const [timeZone, setTimeZone] = useCalendarPreference(CALENDAR_TIMEZONE_KEY, loadCalendarTimeZone, CALENDAR_TIMEZONE_EVENT);
     const [weekStartHour, setWeekStartHour] = useCalendarPreference(CALENDAR_WEEK_START_KEY, loadCalendarWeekStartHour, CALENDAR_WEEK_START_EVENT);
+    const [weekHourHeight, setWeekHourHeight] = useCalendarPreference(CALENDAR_WEEK_HEIGHT_KEY, loadCalendarWeekHourHeight, CALENDAR_WEEK_HEIGHT_EVENT);
+    const [autoRefreshSeconds, setAutoRefreshSeconds] = useCalendarPreference(CALENDAR_AUTO_REFRESH_KEY, loadCalendarAutoRefreshSeconds, CALENDAR_AUTO_REFRESH_EVENT);
     const [connection, setConnection] = useState(null);
     const [connectionError, setConnectionError] = useState(null);
     const [connectionOpen, setConnectionOpen] = useState(false);
@@ -235,6 +237,32 @@ function CalendarSettingsSection({ close } = {}) {
                     onChange: event => setWeekStartHour(Number(event.target.value))
                 }, Array.from({ length: 24 }, (_, hour) => h("option", { key: hour, value: String(hour) }, pad2(hour) + ":00"))),
                 h("p", { className: styles.settingsHint }, t("settings.weekStartHint"))
+            ),
+            h("div", { className: styles.settingsRow },
+                h("label", { className: styles.settingsRowLabel, htmlFor: "dsh-calendar-week-height" }, t("settings.weekHeightLabel")),
+                h("select", {
+                    id: "dsh-calendar-week-height",
+                    className: styles.settingsSelect,
+                    value: String(weekHourHeight),
+                    onChange: event => setWeekHourHeight(Number(event.target.value))
+                }, [36, 44, 52, 64, 80].map(value => h("option", { key: value, value: String(value) },
+                    value === 44 ? calendarText("44px(默认)", "44px (default)") : value + " px"
+                ))),
+                h("p", { className: styles.settingsHint }, t("settings.weekHeightHint"))
+            ),
+            h("div", { className: styles.settingsRow },
+                h("label", { className: styles.settingsRowLabel, htmlFor: "dsh-calendar-auto-refresh" }, t("settings.autoRefreshLabel")),
+                h("select", {
+                    id: "dsh-calendar-auto-refresh",
+                    className: styles.settingsSelect,
+                    value: String(autoRefreshSeconds),
+                    onChange: event => setAutoRefreshSeconds(Number(event.target.value))
+                }, [0, 30, 60, 120, 300, 600].map(value => h("option", { key: value, value: String(value) },
+                    value === 0 ? t("settings.autoRefreshOff")
+                        : value < 60 ? t("settings.autoRefreshSeconds", { n: value })
+                            : t("settings.autoRefreshMinutes", { n: value / 60 })
+                ))),
+                h("p", { className: styles.settingsHint }, t("settings.autoRefreshHint"))
             )
         )
     );

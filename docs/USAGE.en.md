@@ -202,7 +202,7 @@ The stable event identifier `uid` is the CalDAV href (full object URL); `calenda
 
 ## Settings entry, time and appearance
 
-Settings → Calendar stacks a collapsible **Calendar connection**, a collapsible **Appearance** section, and **Time & view** (display timezone, week start hour); the page also keeps an **Open calendar workbench** action. The full workbench lives under Calendar in the left sidebar.
+Settings → Calendar stacks a collapsible **Calendar connection**, a collapsible **Appearance** section, and **Time & view** (display timezone, week start hour, week hour height, auto-refresh interval); the page also keeps an **Open calendar workbench** action. The full workbench lives under Calendar in the left sidebar.
 
 The **display timezone** controls date grouping, clock times and new/rescheduled events; the **week start hour** defaults to 08:00 and only changes where the week view scrolls first, so earlier hours remain available.
 

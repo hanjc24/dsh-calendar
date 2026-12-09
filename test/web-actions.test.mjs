@@ -785,7 +785,7 @@ test('面板体验三件套：记住视图 / 周视图从 08:00 起 / 窄容器�
   assert.match(source, /VIEWS\.indexOf\(stored\) === -1 \? "month" : stored/, '存了脏值要退回 month');
   // ② 周视图默认 08:00
   assert.match(source, /node\.scrollTop = Math\.max\(0, Math\.min\(23, weekStartHour\)\) \* HOUR_PX/, '周视图按设置的小时起滚，默认 08:00');
-  assert.match(source, /h\("div", \{ className: "dshc-week", ref: scroller \}/, '滚动容器挂了 ref');
+  assert.match(source, /h\("div", \{ className: "dshc-week", ref: scroller/, '滚动容器挂了 ref');
   // ③ 窄容器
   assert.match(source, /container-type:inline-size/, '面板自身是容器查询的容器');
   assert.match(source, /\.dshc-title\{display:none\}/, '窄容器里藏掉重复标题');

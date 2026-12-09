@@ -21,7 +21,7 @@ Native calendar workbench for DeepSeek Harness (`>=0.2.2-rc.3`): opens in the **
 
 | Pillar | Capabilities |
 | :--- | :--- |
-| **Two toolbar rows + footer status** | Follows the DSH native layout by default; the toolbar carries date navigation, view tabs and refresh, while the next event and conflict state sit in the calendar footer. Layouts (Native / Floating / Spotlight / Bento) and appearance live in Settings |
+| **Two toolbar rows + footer status** | Follows the DSH native layout by default; the toolbar carries date navigation, view tabs and refresh, while the next event and conflict state sit in the calendar footer. Layouts (Native / Floating / Spotlight / Bento), week hour height and auto-refresh interval live in Settings |
 | **Multi-View Scheduling** | Month / Week / Agenda views (`M`/`W`/`A`), week-view drag-to-reschedule (15-min snap + 5s undo), iCloud auto-discovery & text/screenshot smart drafts |
 | **Open-Slot Finder & Share** | Search available times by duration, weekdays & buffers (`F`), then copy formatted slot summaries straight to chat or email |
 | **Conflict-Safe Writes & ICS** | Every new draft and `.ics` import checks overlaps and duplicates before saving to CalDAV |

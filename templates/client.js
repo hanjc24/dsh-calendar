@@ -58,11 +58,18 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "settings.paletteLabel": "事件配色",
                 "settings.reset": "恢复默认（DSH 原生）",
                 "settings.timeTitle": "时间与视图",
-                "settings.timeHint": "时区影响日历的日期归属、时间显示和新建/改期；周视图起始小时只决定打开时先滚到哪里。",
+                "settings.timeHint": "时区影响日历的日期归属、时间显示和新建/改期；周视图起始小时、每小时高度与自动刷新间隔只影响工作台表现。",
                 "settings.timeZoneLabel": "显示时区",
                 "settings.timeZoneSystem": "跟随系统",
                 "settings.weekStartLabel": "周视图起始小时",
                 "settings.weekStartHint": "打开周视图时先滚到这个时间，仍可向上翻看更早的日程。",
+                "settings.weekHeightLabel": "周视图每小时高度",
+                "settings.weekHeightHint": "只影响周视图；越高每小时越宽松，阅读更清楚，但需要滚动更多。",
+                "settings.autoRefreshLabel": "自动刷新间隔",
+                "settings.autoRefreshHint": "工作台可见时按此间隔更新日程；关闭后仍可用右上角手动刷新。",
+                "settings.autoRefreshOff": "关闭",
+                "settings.autoRefreshSeconds": "每 {n} 秒",
+                "settings.autoRefreshMinutes": "每 {n} 分钟",
                 "view.month": "月", "view.week": "周", "view.agenda": "议程",
                 "action.today": "今天", "action.prev": "上", "action.next": "下", "action.new": "新建日程",
                 "action.refresh": "刷新", "action.retry": "重试", "action.edit": "编辑", "action.delete": "删除",
@@ -180,11 +187,18 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "settings.paletteLabel": "Event palette",
                 "settings.reset": "Reset to DSH native",
                 "settings.timeTitle": "Time & view",
-                "settings.timeHint": "The timezone controls date grouping, clock times and new/rescheduled events; the week start only changes where the week view scrolls first.",
+                "settings.timeHint": "The timezone controls date grouping, clock times and new/rescheduled events; the week start, hour height and auto-refresh interval only affect workbench presentation.",
                 "settings.timeZoneLabel": "Display timezone",
                 "settings.timeZoneSystem": "Follow system",
                 "settings.weekStartLabel": "Week view starts at",
                 "settings.weekStartHint": "Open the week view scrolled to this hour; earlier hours remain available by scrolling up.",
+                "settings.weekHeightLabel": "Week hour height",
+                "settings.weekHeightHint": "Only affects the week view; taller rows are easier to read but need more scrolling.",
+                "settings.autoRefreshLabel": "Auto-refresh interval",
+                "settings.autoRefreshHint": "Updates the schedule at this interval while the workbench is visible; manual refresh remains available when off.",
+                "settings.autoRefreshOff": "Off",
+                "settings.autoRefreshSeconds": "Every {n} seconds",
+                "settings.autoRefreshMinutes": "Every {n} minutes",
                 "view.month": "Month", "view.week": "Week", "view.agenda": "Agenda",
                 "action.today": "Today", "action.prev": "Prev", "action.next": "Next", "action.new": "New event",
                 "action.refresh": "Refresh", "action.retry": "Retry", "action.edit": "Edit", "action.delete": "Delete",
@@ -907,10 +921,10 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
          *      按渲染闭包挂/摘会出现「摘不掉 → 卸载后 pointerup 替用户提交一次改期」。
          */
         function WeekView(props) {
-            const { anchor, events, onPick, onCreateAt, onReschedule, conflicted, canCreate = true, weekStartHour = 8 } = props;
+            const { anchor, events, onPick, onCreateAt, onReschedule, conflicted, canCreate = true, weekStartHour = 8, hourHeight = 44 } = props;
             /** 示例模式下没有 onReschedule：不做改期，也不显示拖拽提示。 */
             const canEdit = typeof onReschedule === "function";
-            const HOUR_PX = 44;
+            const HOUR_PX = hourHeight;
             const start = startOfWeek(anchor);
             const days = [];
             for (let i = 0; i < 7; i++)
@@ -928,7 +942,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 apply();
                 const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame(apply) : 0;
                 return () => { if (raf !== 0 && typeof cancelAnimationFrame === "function") cancelAnimationFrame(raf); };
-            }, [dayKey(anchor), weekStartHour]);
+            }, [dayKey(anchor), weekStartHour, HOUR_PX]);
             /** 拖拽位置放 ref：每帧 setState 会让整棵树重渲染，拖动会顿。 */
             const dragRef = useRef(null);
             const suppressClick = useRef(false);
@@ -1231,7 +1245,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
             });
             return h("div", { className: styles.weekView }, allDay.length > 0
                 ? h("div", { className: styles.allDayList }, allDay.map((event) => h(Row, { key: eventKey(event), event, onClick: onPick, conflicted: conflicted?.has(event), editable: canCreate })))
-                : null, h("div", { className: "dshc-week", ref: scroller }, hoursColumn, dayColumns));
+                : null, h("div", { className: "dshc-week", ref: scroller, style: { "--dshc-hour-height": HOUR_PX + "px" } }, hoursColumn, dayColumns));
         }
         /** 议程视图：从今天起按天分组，最像「接下来要干什么」。 */
         function AgendaView(props) {
@@ -1289,7 +1303,6 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
         }
         const CALENDAR_DATA_CACHE = new Map();
         const CALENDAR_DATA_CACHE_LIMIT = 12;
-        const CALENDAR_AUTO_REFRESH_MS = 60000;
         function calendarDataCacheKey(range) { return range.start + "|" + range.end; }
         function readCalendarDataCache(key) {
             const hit = CALENDAR_DATA_CACHE.get(key);
@@ -2052,6 +2065,8 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             const viewId = useId();
             const [timeZonePref] = useCalendarPreference(CALENDAR_TIMEZONE_KEY, loadCalendarTimeZone, CALENDAR_TIMEZONE_EVENT);
             const [weekStartHour] = useCalendarPreference(CALENDAR_WEEK_START_KEY, loadCalendarWeekStartHour, CALENDAR_WEEK_START_EVENT);
+            const [weekHourHeight] = useCalendarPreference(CALENDAR_WEEK_HEIGHT_KEY, loadCalendarWeekHourHeight, CALENDAR_WEEK_HEIGHT_EVENT);
+            const [autoRefreshSeconds] = useCalendarPreference(CALENDAR_AUTO_REFRESH_KEY, loadCalendarAutoRefreshSeconds, CALENDAR_AUTO_REFRESH_EVENT);
             const timeZone = resolveCalendarTimeZone(timeZonePref);
             activeCalendarTimeZone = timeZone;
             const [view, setView] = useState(loadStoredView);
@@ -2192,7 +2207,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 setReloadToken((n) => n + 1);
             };
             useEffect(() => {
-                if (demo || configured !== true) return undefined;
+                if (demo || configured !== true || autoRefreshSeconds <= 0) return undefined;
                 const refresh = () => {
                     if (document.visibilityState === "hidden" || layerOpenRef.current || busyRef.current || dataLoadingRef.current) return;
                     const now = Date.now();
@@ -2201,7 +2216,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     setReloadToken((n) => n + 1);
                 };
                 const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
-                const timer = setInterval(refresh, CALENDAR_AUTO_REFRESH_MS);
+                const timer = setInterval(refresh, autoRefreshSeconds * 1000);
                 // 浏览器里是数字；Node 测试里是 Timeout，unref 避免挂住测试进程。
                 if (timer && typeof timer.unref === "function") timer.unref();
                 document.addEventListener("visibilitychange", onVisible);
@@ -2211,7 +2226,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     document.removeEventListener("visibilitychange", onVisible);
                     window.removeEventListener("focus", onVisible);
                 };
-            }, [demo, configured]);
+            }, [demo, configured, autoRefreshSeconds]);
             /** 渲染用的事件：把乐观改期叠加在服务器数据之上。 */
             const eventsWithMoves = useMemo(() => data.events.map((event) => {
                 const override = overrides[event.uid];
@@ -2650,7 +2665,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 }
                 const calendarProps = { anchor, events: visibleEvents, conflicted, onPick: openEvent, onCreateAt: createAt, canCreate: !readOnly };
                 const calendar = view === "week"
-                    ? h(WeekView, { ...calendarProps, weekStartHour, onReschedule: demo || readOnly ? undefined : reschedule })
+                    ? h(WeekView, { ...calendarProps, weekStartHour, hourHeight: weekHourHeight, onReschedule: demo || readOnly ? undefined : reschedule })
                     : view === "agenda" ? h(AgendaView, calendarProps) : h(MonthView, calendarProps);
                 const message = !demo && !calendarVisible
                     ? calendarText("当前日历已隐藏。", "The connected calendar is hidden.")
@@ -2747,7 +2762,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     onClose: closeReview, onEdit: editEvent, onDelete: remove
                 }) : null,
                 draft ? h(EventForm, {
-                    draft, events: eventsWithMoves, busy, error: formError, source, original,
+                    draft, events: eventsWithMoves, busy, error: formError, original,
                     onCancel: closeDraft, onSubmit: submit, onDelete: remove, confirmDelete, setConfirmDelete
                 }) : null,
                 utility === "commands" ? h(CalendarCommands, { actions: commandActions, onClose: () => setUtility(null) }) : null,

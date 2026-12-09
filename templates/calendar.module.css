@@ -461,7 +461,7 @@
 .dshc-dayhead:global(.today) { color: var(--dsw-alias-state-business-primary); }
 .dshc-dayhead b { font-size: 13px; margin-inline-start: 3px; }
 .dshc-hour {
-  height: 44px;
+  height: var(--dshc-hour-height, 44px);
   padding: 3px 6px 0 0;
   border-block-end: 0.5px solid var(--dsw-alias-border-l2);
   text-align: end;
@@ -473,7 +473,7 @@
 .hourSlot {
   display: block;
   width: 100%;
-  height: 44px;
+  height: var(--dshc-hour-height, 44px);
   padding: 0;
   border: 0;
   box-shadow: none;

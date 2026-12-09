@@ -145,6 +145,22 @@ test('appearance lives in Settings; style, font, layout and palette update the w
     await react.act(async () => { await new Promise(r => setTimeout(r, 20)); });
     assert.equal(container.querySelector('.dshc-week').scrollTop, 10 * 44, 'week view rescrolls when the hour changes');
 
+    const heightSelect = settingsSection.querySelector('select#dsh-calendar-week-height');
+    assert.ok(heightSelect, 'settings exposes the week hour height select');
+    heightSelect.value = '64';
+    await react.act(async () => { heightSelect.dispatchEvent(new win.Event('change', { bubbles: true })); });
+    assert.equal(win.localStorage.getItem('dsh-calendar:week-hour-height'), '64');
+    const weekNode = container.querySelector('.dshc-week');
+    assert.equal(weekNode.style.getPropertyValue('--dshc-hour-height'), '64px', 'week rows follow the configured height');
+    await react.act(async () => { await new Promise(r => setTimeout(r, 20)); });
+    assert.equal(weekNode.scrollTop, 10 * 64, 'week view rescrolls with the configured row height');
+
+    const refreshSelect = settingsSection.querySelector('select#dsh-calendar-auto-refresh');
+    assert.ok(refreshSelect, 'settings exposes the auto-refresh select');
+    refreshSelect.value = '30';
+    await react.act(async () => { refreshSelect.dispatchEvent(new win.Event('change', { bubbles: true })); });
+    assert.equal(win.localStorage.getItem('dsh-calendar:auto-refresh-seconds'), '30');
+
     await react.act(async () => { newBtn.click(); });
 
     const portalDialog = win.document.body.querySelector('.host-portal-modal[role="dialog"]');
@@ -366,7 +382,8 @@ test('CoachmarkTour (? 引导), spotlight + directional arrow, inline prompt cop
 
 test('workbench caches events, auto-refreshes, and uses a spinner instead of skeleton blocks', () => {
   assert.match(SOURCE, /CALENDAR_DATA_CACHE/, 'event cache exists');
-  assert.match(SOURCE, /CALENDAR_AUTO_REFRESH_MS = 60000/, 'auto refresh interval is 60s');
+  assert.match(SOURCE, /autoRefreshSeconds \* 1000/, 'auto refresh interval comes from the preference');
+  assert.match(SOURCE, /loadCalendarAutoRefreshSeconds/, 'auto refresh preference loader exists');
   assert.match(SOURCE, /readCalendarDataCache/, 'cached events are replayed before fetching');
   assert.match(SOURCE, /loadingSpinner/, 'loading state uses a spinner');
   assert.doesNotMatch(SOURCE, /dshc-skel/, 'skeleton blocks are gone');
