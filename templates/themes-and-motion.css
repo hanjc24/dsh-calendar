@@ -5,9 +5,9 @@
  *   dsh-rss, dsh-ppt, dsh-remotion, dsh-hyperframes
  *
  * Design Principles:
- * 1. NEVER TOO DARK: Airy daylight defaults; when host `body[data-ds-dark-theme]`
- *    is active under `harness`, soften to breathable slate (#1f232b / #272c36),
- *    never pitch black (#000 / #090a0f / #151517).
+ * 1. `harness` is the native preset: it inherits DSH surfaces, text, borders,
+ *    radii, fonts and dark mode instead of defining its own palette. The other
+ *    presets are opt-in and keep their own token definitions.
  * 2. 13 SWITCHABLE PRESETS via `[data-dsh-style]` + 8 FONT PAIRINGS via `[data-dsh-font]`:
  *    - `harness`   (原生清透 / Native Airy)
  *    - `cream`     (米白纸感 / Warm Cream — stacked paper, dashed rows, bookmark tab)
@@ -52,6 +52,12 @@
   --dsh-button-hover-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
   --dsh-card-shadow: none;
   --dsh-card-hover-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+/* Opt-in presets keep the suite's own type stacks. `harness` deliberately
+ * defines none: its fonts come from the host below. */
+:where([data-dsh-style]:not([data-dsh-style="harness"])),
+:where([role="dialog"], [role="alertdialog"], [role="menu"], dialog):has([data-dsh-style]:not([data-dsh-style="harness"])) {
   --dsh-font-display: "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", system-ui, sans-serif;
   --dsh-font-body: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", system-ui, sans-serif;
   --dsh-font-mono: "Cascadia Code", "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace;
@@ -83,82 +89,22 @@
 
 /* --------------------------------------------------------------------------
  * 2. Preset 1: `harness` — 原生清透 / Native Airy
+ *    Deliberately defines no colors, fonts, radii or elevations: the native
+ *    preset follows the host theme and DSH's own typography. Only a standalone
+ *    radius fallback remains for previews without host tokens.
  * -------------------------------------------------------------------------- */
-[data-dsh-style="harness"],
-:where([role="dialog"], [role="alertdialog"], [role="menu"], dialog):where([data-dsh-style="harness"], :has([data-dsh-style="harness"])) {
-  --dsh-font-display: "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", system-ui, sans-serif;
-  --dsh-font-body: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", system-ui, sans-serif;
-  --dsh-font-mono: "Cascadia Code", "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace;
-  --dsh-display-weight: 650;
-  --dsh-display-tracking: -0.01em;
-  --dsh-body-tracking: normal;
-  --dsw-font-family: var(--dsh-font-body);
-  --dsw-font-markdown-base: var(--dsh-font-body);
+[data-dsh-style="harness"] {
+  --dsh-font-body: var(--dsw-font-family);
+  --dsh-font-display: var(--dsw-font-family);
+  --dsh-font-mono: var(--ds-font-family-code, ui-monospace, monospace);
 }
 
-:where(body:not([data-ds-dark-theme])) [data-dsh-style="harness"],
-:where(body:not([data-ds-dark-theme])) :where([role="dialog"], [role="alertdialog"], [role="menu"], dialog):has([data-dsh-style="harness"]) {
-  color-scheme: light;
-  accent-color: var(--dsw-alias-state-business-primary, #4176e6);
-}
-
-/* Standalone fallbacks when host ui-theme stylesheet is not mounted (e.g. jsdom / preview) */
 :root:not([data-dsh-host-tokens]) [data-dsh-style="harness"] {
   --dsw-radius-xs: 6px;
   --dsw-radius-sm: 8px;
   --dsw-radius-md: 12px;
   --dsw-radius-lg: 16px;
   --dsw-radius-xl: 20px;
-}
-
-body:not([data-ds-dark-theme]) [data-dsh-style="harness"] {
-  --dsh-surface-spotlight: rgba(65, 118, 230, 0.06);
-}
-
-/* NEVER TOO DARK: Soft breathable slate when host dark mode is active in `harness` mode */
-body[data-ds-dark-theme] [data-dsh-style="harness"],
-body[data-ds-dark-theme] :where([role="dialog"], [role="alertdialog"], [role="menu"], dialog):where([data-dsh-style="harness"], :has([data-dsh-style="harness"])) {
-  color-scheme: dark;
-  accent-color: #7aaaff;
-  --dsw-alias-bg-base: #1f232b;
-  --dsw-alias-bg-layer-1: #272c36;
-  --dsw-alias-bg-layer-2: #2f3542;
-  --dsw-alias-bg-layer-3: #373e4d;
-  --dsw-alias-bg-overlay: #2a303c;
-  --dsw-alias-bg-module-platform: #2c323e;
-  --dsw-alias-settings-card-fill: #262b35;
-  --dsw-alias-settings-card-stroke: rgba(226, 232, 240, 0.12);
-  --dsw-specific-menu: rgba(39, 44, 54, 0.96);
-  --dsw-alias-border-l1: rgba(226, 232, 240, 0.09);
-  --dsw-alias-border-l2: rgba(226, 232, 240, 0.15);
-  --dsw-alias-border-l3: rgba(226, 232, 240, 0.22);
-  --dsw-alias-border-l4: rgba(226, 232, 240, 0.28);
-  --dsw-alias-label-primary: #eef2f7;
-  --dsw-alias-label-secondary: #b6c0cf;
-  --dsw-alias-label-tertiary: #8d98ab;
-  --dsw-alias-label-dimmed: #737e91;
-  --dsw-alias-brand-primary: #7aaaff;
-  --dsw-alias-brand-text: #eef2f7;
-  --dsw-alias-state-business-primary: #7aaaff;
-  --dsw-alias-state-business-tertiary: rgba(122, 170, 255, 0.16);
-  --dsw-alias-link: #8bb6ff;
-  --dsw-alias-button-primary-fill: #5b8def;
-  --dsw-alias-button-primary-hover: #6f9cf4;
-  --dsw-alias-button-primary-ink: #ffffff;
-  --dsw-alias-interactive-bg-hover: rgba(226, 232, 240, 0.07);
-  --dsw-alias-interactive-bg-active: rgba(226, 232, 240, 0.13);
-  --dsw-alias-interactive-bg-hover-accent: rgba(122, 170, 255, 0.15);
-  --dsw-alias-interactive-bg-hover-danger: rgba(248, 113, 113, 0.16);
-  --dsw-alias-state-error-primary: #f87171;
-  --dsw-alias-state-warn-primary: #fbbf24;
-  --dsw-alias-state-warn-label: #fcd34d;
-  --dsw-alias-state-warn-tertiary: rgba(251, 191, 36, 0.15);
-  --dsw-alias-state-success-primary: #4ade80;
-  --dsw-elevation-panel: 0 4px 16px rgba(10, 14, 22, 0.28), 0 0 0 1px rgba(226, 232, 240, 0.12);
-  --dsw-elevation-prominent: 0 14px 38px rgba(10, 14, 22, 0.42), 0 0 0 1px rgba(226, 232, 240, 0.16);
-  --dsh-button-hover-shadow: 0 2px 8px rgba(10, 14, 22, 0.25);
-  --dsh-card-hover-shadow: 0 8px 22px rgba(10, 14, 22, 0.32);
-  --dsh-surface-spotlight: rgba(122, 170, 255, 0.10);
 }
 
 /* --------------------------------------------------------------------------

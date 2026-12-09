@@ -21,26 +21,47 @@ test('DSH >=0.2.2-rc.3 manifest, window clearances, drag exclusion, and dsh-upda
   }
 });
 
-test('never-too-dark: pitch-black surfaces are eliminated and host dark mode uses breathable slate', async () => {
+test('native style defers surfaces, colors and fonts to the host theme', async () => {
   assert.doesNotMatch(SOURCE, /#090a0f|#0b0d13|#10121a|#121211|#151517/i);
   const { probe, win } = await mountEnv({ darkHost: true });
   try {
     for (const layout of ['native', 'floating', 'spotlight', 'cards']) {
-      const vars = probe.calendarAppearance(layout, 'default', 'dark', 'harness');
-      assert.match(vars['--dsw-alias-bg-base'], /^#(1f232b|20242c)$/i, `layout ${layout} dark base must be soft slate`);
-      assert.match(vars['--dsw-alias-bg-layer-1'], /^#(272c36|282d37)$/i, `layout ${layout} dark layer-1 must be soft slate`);
+      assert.deepEqual(probe.calendarAppearance(layout, 'default', 'dark', 'harness'), {}, `layout ${layout} must not inline host surface tokens`);
+      assert.deepEqual(probe.calendarAppearance(layout, 'default', 'light', 'harness'), {}, `layout ${layout} must not inline light surface tokens`);
     }
-    const lightVars = probe.calendarAppearance('native', 'default', 'light', 'harness');
-    assert.equal(lightVars['--dsw-alias-bg-base'], '#ffffff');
+    const palette = probe.calendarAppearance('native', 'aurora', 'dark', 'harness');
+    assert.equal(palette['--dsw-alias-accent'], '#a78bfa');
+    assert.equal(palette['--dsw-alias-link'], '#a78bfa');
+    assert.equal(palette['--dsw-alias-state-business-primary'], '#a78bfa');
+    assert.equal(palette['--dsw-alias-bg-base'], undefined, 'native must leave surfaces to the host');
+    assert.equal(palette['--dsw-alias-label-primary'], undefined, 'native must leave text to the host');
+    assert.ok(probe.CSS.includes('[data-dsh-style="harness"]{--dsh-font-body:var(--dsw-font-family)'), 'native fonts follow the host');
   } finally {
     win.close();
   }
 });
 
-test('13-style theme switcher & 8-font pairing switcher sync workbench, harmonizes layout/palette, and updates portaled Modal dialogs', async () => {
+test('appearance lives in Settings; style, font, layout and palette update the workbench live', async () => {
   const { win, react, probe, render } = await mountEnv({ withHostModal: true });
-  const { container, unmount } = await render(react.createElement(probe.CalendarPanel, { workbench: true }));
+  const App = () => react.createElement(react.Fragment, null,
+    react.createElement(probe.CalendarPanel, { workbench: true }),
+    react.createElement(probe.CalendarSettingsSection, { close() {} }),
+  );
+  const { container, unmount } = await render(react.createElement(App));
   try {
+    const rootSection = container.querySelector('.dshc-root');
+    const settingsSection = container.querySelector('section[aria-label="日历"]');
+    assert.ok(rootSection, 'workbench renders');
+    assert.ok(settingsSection, 'settings page renders');
+    assert.equal(rootSection.getAttribute('data-dsh-style'), 'harness');
+    assert.equal(rootSection.getAttribute('data-dsh-font'), 'auto');
+    assert.equal(rootSection.getAttribute('data-calendar-layout'), 'native', 'fresh calendar defaults to DSH native');
+    assert.equal(rootSection.style.getPropertyValue('--dsw-alias-bg-base'), '');
+    assert.equal(rootSection.querySelector('.dsh-style-trigger'), null, 'style switcher must leave the workbench');
+    assert.equal(rootSection.querySelector('.dsh-font-trigger'), null, 'font switcher must leave the workbench');
+    assert.equal(rootSection.querySelector('[aria-label="布局"]'), null, 'layout picker must leave the workbench');
+    assert.equal(rootSection.querySelector('[aria-label="日历配色"]'), null, 'palette picker must leave the workbench');
+
     assert.deepEqual(
       Array.from(probe.DSH_STYLES, item => item.id),
       ['harness', 'cream', 'claude', 'pixel8bit', 'mint', 'glass', 'eink', 'blueprint', 'risograph', 'win98', 'songhui', 'frutiger', 'gazette'],
@@ -51,60 +72,41 @@ test('13-style theme switcher & 8-font pairing switcher sync workbench, harmoniz
       ['arcade', 'auto', 'songkai', 'fangsong', 'poster', 'retro98', 'serif', 'modern'],
     );
     assert.ok(probe.CSS.toLowerCase().includes('#f6f3ec'), 'gazette newsprint surface present in CSS');
-    const rootSection = container.querySelector('.dshc-root');
-    assert.equal(rootSection.getAttribute('data-dsh-style'), 'harness');
-    assert.equal(rootSection.getAttribute('data-dsh-font'), 'auto');
 
-    // Open StyleSwitcher menu and pick pixel8bit
-    const switcherTrigger = container.querySelector('.dsh-style-trigger');
-    assert.ok(switcherTrigger, 'StyleSwitcher trigger must render in topbar');
-    await react.act(async () => {
-      switcherTrigger.click();
-    });
-    const pixelOption = [...container.querySelectorAll('[role="menuitemradio"]')].find(el => el.textContent.includes('8-Bit'));
-    assert.ok(pixelOption, '8-Bit preset option must appear in menu');
-    await react.act(async () => {
-      pixelOption.click();
-    });
-
+    const pixelOption = [...settingsSection.querySelectorAll('button')].find(el => /8-Bit/.test(el.textContent || ''));
+    assert.ok(pixelOption, 'settings exposes the 8-Bit style option');
+    await react.act(async () => { pixelOption.click(); });
     assert.equal(win.localStorage.getItem('dsh-stardust:ui-style'), 'pixel8bit');
-    assert.equal(rootSection.getAttribute('data-dsh-style'), 'pixel8bit');
-    // Custom style defers surface tokens to CSS instead of inline overriding --dsw-alias-bg-base
+    assert.equal(rootSection.getAttribute('data-dsh-style'), 'pixel8bit', 'workbench follows the settings change live');
     assert.equal(rootSection.style.getPropertyValue('--dsw-alias-bg-base'), '');
 
-    // Open FontSwitcher menu and pick songkai
-    const fontTrigger = container.querySelector('.dsh-font-trigger');
-    assert.ok(fontTrigger, 'FontSwitcher trigger must render beside StyleSwitcher');
-    await react.act(async () => {
-      fontTrigger.click();
-    });
-    const songkaiOption = [...container.querySelectorAll('[role="menuitemradio"]')].find(el => el.textContent.includes('中宋+楷书'));
-    assert.ok(songkaiOption, 'Song + Kai font option must appear in FontSwitcher menu');
-    await react.act(async () => {
-      songkaiOption.click();
-    });
+    const fontSelect = settingsSection.querySelector('select#dsh-calendar-font');
+    assert.ok(fontSelect, 'settings exposes the font pairing select');
+    fontSelect.value = 'songkai';
+    await react.act(async () => { fontSelect.dispatchEvent(new win.Event('change', { bubbles: true })); });
     assert.equal(win.localStorage.getItem('dsh-stardust:ui-font'), 'songkai');
     assert.equal(rootSection.getAttribute('data-dsh-font'), 'songkai');
 
-    // Picking a custom calendar palette swatch ("极光紫") harmonizes accent without clobbering bg-base
-    const auroraSwatch = container.querySelector('button[aria-label="极光紫"]');
-    assert.ok(auroraSwatch);
-    await react.act(async () => {
-      auroraSwatch.click();
-    });
-    assert.equal(rootSection.style.getPropertyValue('--dsw-alias-accent'), '#7c3aed');
+    const bentoOption = [...settingsSection.querySelectorAll('button')].find(el => (el.textContent || '').trim() === 'Bento 卡片');
+    assert.ok(bentoOption, 'settings exposes every layout option');
+    await react.act(async () => { bentoOption.click(); });
+    assert.equal(win.localStorage.getItem('dsh-calendar:layout'), 'cards');
+    assert.equal(rootSection.getAttribute('data-calendar-layout'), 'bento');
+
+    const auroraOption = [...settingsSection.querySelectorAll('button')].find(el => (el.textContent || '').includes('极光紫'));
+    assert.ok(auroraOption, 'settings exposes every event palette');
+    await react.act(async () => { auroraOption.click(); });
+    assert.equal(win.localStorage.getItem('dsh-calendar:palette'), 'aurora');
+    assert.equal(rootSection.style.getPropertyValue('--dsw-alias-state-business-primary'), '#7c3aed');
     assert.equal(rootSection.style.getPropertyValue('--dsw-alias-bg-base'), '');
 
-    // Open New Event dialog (portaled to document.body via HostModal) and verify portal sync + drag exclusion
     let newBtn = null;
     for (let i = 0; i < 30 && !newBtn; i++) {
       newBtn = [...container.querySelectorAll('button')].find(b => b.textContent.trim() === '新建日程' && !b.disabled);
       if (!newBtn) await react.act(async () => new Promise(r => setTimeout(r, 10)));
     }
     assert.ok(newBtn, 'New event button must become enabled');
-    await react.act(async () => {
-      newBtn.click();
-    });
+    await react.act(async () => { newBtn.click(); });
 
     const portalDialog = win.document.body.querySelector('.host-portal-modal[role="dialog"]');
     assert.ok(portalDialog, 'Modal must portal to document.body');
@@ -112,15 +114,16 @@ test('13-style theme switcher & 8-font pairing switcher sync workbench, harmoniz
     assert.equal(portalDialog.getAttribute('data-dsh-font'), 'songkai');
     assert.equal(portalDialog.hasAttribute('data-window-drag-exclude'), true);
 
-    // Cross-plugin broadcast via writeDshStyle & writeDshFont updates both workbench root and open portaled dialog live
-    await react.act(async () => {
-      probe.writeDshStyle('gazette', win);
-      probe.writeDshFont('fangsong', win);
-    });
-    assert.equal(rootSection.getAttribute('data-dsh-style'), 'gazette');
-    assert.equal(rootSection.getAttribute('data-dsh-font'), 'fangsong');
-    assert.equal(portalDialog.getAttribute('data-dsh-style'), 'gazette');
-    assert.equal(portalDialog.getAttribute('data-dsh-font'), 'fangsong');
+    const reset = [...settingsSection.querySelectorAll('button')].find(el => /恢复默认/.test(el.textContent || ''));
+    assert.ok(reset, 'settings offers a reset to DSH native');
+    await react.act(async () => { reset.click(); });
+    assert.equal(win.localStorage.getItem('dsh-stardust:ui-style'), 'harness');
+    assert.equal(win.localStorage.getItem('dsh-stardust:ui-font'), 'auto');
+    assert.equal(win.localStorage.getItem('dsh-calendar:layout'), 'native');
+    assert.equal(win.localStorage.getItem('dsh-calendar:palette'), 'default');
+    assert.equal(rootSection.getAttribute('data-dsh-style'), 'harness');
+    assert.equal(rootSection.getAttribute('data-calendar-layout'), 'native');
+    assert.equal(rootSection.style.getPropertyValue('--dsw-alias-accent'), '', 'default palette leaves accent to the host');
   } finally {
     await unmount();
   }
@@ -150,7 +153,7 @@ test('floating Launcher and SVG micro-animation icons expose data-window-drag-ex
     assert.equal(floatPanel.hasAttribute('data-window-drag-exclude'), true);
 
     const icons = [...container.querySelectorAll('svg[data-dsh-icon]')].map(el => el.getAttribute('data-dsh-icon'));
-    for (const expected of ['calendar', 'refresh', 'down']) {
+    for (const expected of ['calendar', 'left', 'right', 'refresh']) {
       assert.ok(icons.includes(expected), `expected SVG icon with data-dsh-icon="${expected}", got ${icons.join(',')}`);
     }
 
@@ -233,7 +236,7 @@ test('CoachmarkTour (? 引导), spotlight + directional arrow, inline prompt cop
     await react.act(async () => { cancelBtn.click(); });
     assert.equal(win.document.body.querySelector('.host-portal-modal'), null);
 
-    // Manually click `? 引导` in topbar: tour opens at step 1/4 and focuses [data-tour-next]
+    // Manually click `? 引导` in topbar: tour opens at step 1/3 and focuses [data-tour-next]
     await react.act(async () => { trigger.click(); });
     const step1Card = container.querySelector('[data-tour-card="focus-ribbon"]');
     assert.ok(step1Card, 'manual trigger opens step 1');
@@ -242,36 +245,29 @@ test('CoachmarkTour (? 引导), spotlight + directional arrow, inline prompt cop
     assert.ok(step1Card.getAttribute('aria-labelledby'));
     assert.ok(container.querySelector('[data-tour-spotlight="focus-ribbon"]'), 'spotlight cutout rendered');
     assert.ok(step1Card.querySelector('[data-tour-arrow]'), 'directional 10x10 arrow rendered');
-    assert.match(step1Card.textContent, /1 \/ 4/);
+    assert.match(step1Card.textContent, /1 \/ 3/);
     assert.match(step1Card.textContent, /今日聚焦条/);
     assert.equal(win.document.activeElement, step1Card.querySelector('[data-tour-next]'), 'manual open focuses Next button');
 
-    // Advance to Step 2 (Bento default layout & styles)
+    // Advance to Step 2 (availability & inline 1-click prompt copy)
     await react.act(async () => { container.querySelector('[data-tour-next]').click(); });
-    const step2Card = container.querySelector('[data-tour-card="layout"]');
+    const step2Card = container.querySelector('[data-tour-card="availability"]');
     assert.ok(step2Card);
-    assert.match(step2Card.textContent, /2 \/ 4/);
-    assert.match(step2Card.textContent, /Bento 默认布局/);
-
-    // Advance to Step 3 (availability & inline 1-click prompt copy)
-    await react.act(async () => { container.querySelector('[data-tour-next]').click(); });
-    const step3Card = container.querySelector('[data-tour-card="availability"]');
-    assert.ok(step3Card);
-    assert.match(step3Card.textContent, /3 \/ 4/);
-    const copyPromptBtn = step3Card.querySelector('[data-copy-prompt]');
-    assert.ok(copyPromptBtn, 'Step 3 exposes inline 1-click prompt copy button');
+    assert.match(step2Card.textContent, /2 \/ 3/);
+    const copyPromptBtn = step2Card.querySelector('[data-copy-prompt]');
+    assert.ok(copyPromptBtn, 'Step 2 exposes inline 1-click prompt copy button');
     await react.act(async () => { copyPromptBtn.click(); });
     assert.equal(copiedPrompt, '帮我查一下本周工作时间的空闲时段，整理成可发送的会议候选时间');
     assert.equal(copyPromptBtn.getAttribute('data-copied'), 'true');
-    assert.match(step3Card.querySelector('[role="status"]').textContent, /已复制指令/);
+    assert.match(step2Card.querySelector('[role="status"]').textContent, /已复制指令/);
 
-    // Advance to Step 4 (conflicts & smart drafts) and complete tour
+    // Advance to Step 3 (conflicts & smart drafts) and complete tour
     await react.act(async () => { container.querySelector('[data-tour-next]').click(); });
-    const step4Card = container.querySelector('[data-tour-card="smart-draft"]');
-    assert.ok(step4Card);
-    assert.match(step4Card.textContent, /4 \/ 4/);
-    assert.match(step4Card.textContent, /冲突检查与从文字 \/ 截图智能建日程/);
-    const doneBtn = step4Card.querySelector('[data-tour-next]');
+    const step3Card = container.querySelector('[data-tour-card="smart-draft"]');
+    assert.ok(step3Card);
+    assert.match(step3Card.textContent, /3 \/ 3/);
+    assert.match(step3Card.textContent, /冲突检查与从文字 \/ 截图智能建日程/);
+    const doneBtn = step3Card.querySelector('[data-tour-next]');
     assert.match(doneBtn.textContent, /完成引导/);
 
     await react.act(async () => { doneBtn.click(); });
@@ -303,17 +299,13 @@ test('v3 header, sliding tab indicator, resizable split sidebar, shimmer skeleto
     const header = container.querySelector('[data-dsh-header]');
     assert.ok(header, 'unified topbar exposes [data-dsh-header]');
     const rootEl = container.querySelector('.dshc-root');
-    assert.equal(rootEl.getAttribute('data-calendar-layout'), 'bento', 'fresh calendar defaults to Bento (cards) layout');
+    assert.equal(rootEl.getAttribute('data-calendar-layout'), 'native', 'fresh calendar defaults to DSH native');
     const focusRibbon = container.querySelector('[data-calendar-focus-ribbon="true"]');
     assert.ok(focusRibbon, 'Today Focus Ribbon renders above calendar canvas');
     assert.match(focusRibbon.textContent, /今天/, 'Today Focus Ribbon shows today badge');
     assert.match(focusRibbon.textContent, /V3 Design Review/, 'Today Focus Ribbon shows next upcoming event');
     assert.match(focusRibbon.textContent, /无时间冲突/, 'Today Focus Ribbon shows conflict-free indicator');
     assert.match(focusRibbon.textContent, /\+ 快速新建/, 'Today Focus Ribbon renders + 快速新建 pill');
-    const layoutPills = [...header.querySelectorAll('[aria-label="布局"] button')].map(b => b.textContent);
-    assert.deepEqual(layoutPills, ['原生', '浮岛', '聚光', 'Bento']);
-    const bentoBtn = [...header.querySelectorAll('[aria-label="布局"] button')].find(b => b.textContent === 'Bento');
-    assert.equal(bentoBtn.getAttribute('aria-pressed'), 'true', 'Bento pill is pressed by default');
     assert.match(probe.CSS, /#e6ecf6[\s\S]*#005fb8/i, 'win98 Mica Fluent backdrop + accent present');
 
     const tablist = container.querySelector('[data-dsh-tablist]');

@@ -368,6 +368,13 @@
   overscroll-behavior: contain;
 }
 .dshc-root[data-main="true"] .dshc-week { max-height: none; }
+
+/* DSH native: follow the host page rhythm and drop the plugin brand badge. */
+.dshc-root[data-calendar-layout="native"] {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.dshc-root[data-calendar-layout="native"] .brand { display: none; }
 .dshc-dayhead { position: sticky; top: 0; z-index: 4; min-height: 36px; border-inline-start: 0.5px solid var(--dsw-alias-border-l2); }
 .dshc-dayhead:global(.today) { color: var(--dsw-alias-state-business-primary); }
 .dshc-dayhead b { font-size: 13px; margin-inline-start: 3px; }
@@ -940,6 +947,69 @@ textarea.dshc-input { min-height: 64px; resize: vertical; }
 }
 .settingsAction:hover { background: var(--dsw-alias-button-primary-hover, var(--dsw-alias-button-primary-fill)); }
 .settingsAction:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+
+.settingsGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-l1));
+  border-radius: var(--dsw-radius-xl, 12px);
+  background: var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-1));
+}
+.settingsGroupHead { display: flex; flex-direction: column; gap: 2px; }
+.settingsGroupTitle { margin: 0; font-size: 14px; font-weight: 500; line-height: 22px; }
+.settingsGroupHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 20px; }
+.settingsRow { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.settingsRowLabel { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
+.settingsStyleGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.settingsChoices { display: flex; flex-wrap: wrap; gap: 6px; }
+.settingsChoice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
+}
+.settingsChoice:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.settingsChoiceActive {
+  border-color: var(--dsw-alias-state-business-primary);
+  background: var(--dsw-alias-interactive-bg-hover-accent, var(--dsw-alias-interactive-bg-hover));
+  color: var(--dsw-alias-state-business-primary);
+}
+.settingsSwatch { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.settingsSelect {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+}
+.settingsActions { display: flex; justify-content: flex-end; padding-block-start: 12px; border-block-start: 0.5px solid var(--dsw-alias-border-l2); }
+.settingsReset {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 15px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.settingsReset:hover { background: var(--dsw-alias-interactive-bg-hover); }
 
 .dshc-fab {
   position: fixed;

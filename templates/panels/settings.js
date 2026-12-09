@@ -1,5 +1,5 @@
 /**
- * 设置 → 日历：只放说明和入口，不再内嵌完整日历工作台。
+ * 设置 → 日历：入口说明 + 工作台外观。
  * 形态对齐原生设置节：宿主 token、原生卡片与胶囊按钮，跟随设置弹窗的明暗与语言。
  */
 function openCalendarWorkbench(close) {
@@ -16,8 +16,25 @@ function openCalendarWorkbench(close) {
     if (opened && typeof close === "function") close();
 }
 
+function settingsLabel(item, lang) {
+    return lang === "en" ? item.en : item.zh;
+}
+
 function CalendarSettingsSection({ close } = {}) {
     useUILanguage();
+    const [dshStyle, setDshStyle] = useDshStyle(React);
+    const [dshFont, setDshFont] = useDshFont(React);
+    const [layout, setLayout] = useCalendarPreference(CALENDAR_LAYOUT_KEY, loadCalendarLayout, CALENDAR_LAYOUT_EVENT);
+    const [palette, setPalette] = useCalendarPreference(CALENDAR_PALETTE_KEY, loadCalendarPalette, CALENDAR_PALETTE_EVENT);
+    const dark = useCalendarDarkMode(true);
+    const lang = UI_LANG;
+    const layoutOptions = calendarLayoutOptions();
+    const resetAppearance = () => {
+        setDshStyle("harness");
+        setDshFont("auto");
+        setLayout("native");
+        setPalette("default");
+    };
     return h("section", { className: styles.settingsSection, "aria-label": t("nav.title") },
         h("p", { className: styles.settingsLead }, t("settings.hint")),
         h("div", { className: styles.settingsCard },
@@ -30,6 +47,68 @@ function CalendarSettingsSection({ close } = {}) {
                 className: styles.settingsAction,
                 onClick: () => openCalendarWorkbench(close)
             }, t("settings.open"))
+        ),
+        h("div", { className: styles.settingsGroup },
+            h("div", { className: styles.settingsGroupHead },
+                h("h2", { className: styles.settingsGroupTitle }, t("settings.appearanceTitle")),
+                h("p", { className: styles.settingsGroupHint }, t("settings.appearanceHint"))
+            ),
+            h("div", { className: styles.settingsRow },
+                h("span", { className: styles.settingsRowLabel }, t("settings.styleLabel")),
+                h("div", { className: styles.settingsStyleGrid, role: "group", "aria-label": t("settings.styleLabel") },
+                    DSH_STYLES.map(preset => h("button", {
+                        key: preset.id,
+                        type: "button",
+                        className: clsx(styles.settingsChoice, dshStyle === preset.id && styles.settingsChoiceActive),
+                        "aria-pressed": dshStyle === preset.id,
+                        onClick: () => setDshStyle(preset.id)
+                    },
+                        h("span", { className: styles.settingsSwatch, style: { background: preset.swatch } }),
+                        h("span", null, preset.id === "harness"
+                            ? calendarText("DSH 原生（跟随主题）", "DSH native (follow theme)")
+                            : settingsLabel(preset, lang))
+                    ))
+                )
+            ),
+            h("div", { className: styles.settingsRow },
+                h("label", { className: styles.settingsRowLabel, htmlFor: "dsh-calendar-font" }, t("settings.fontLabel")),
+                h("select", {
+                    id: "dsh-calendar-font",
+                    className: styles.settingsSelect,
+                    value: dshFont,
+                    onChange: event => setDshFont(event.target.value)
+                }, DSH_FONTS.map(preset => h("option", { key: preset.id, value: preset.id }, settingsLabel(preset, lang))))
+            ),
+            h("div", { className: styles.settingsRow },
+                h("span", { className: styles.settingsRowLabel }, t("settings.layoutLabel")),
+                h("div", { className: styles.settingsChoices, role: "group", "aria-label": t("settings.layoutLabel") },
+                    layoutOptions.map(option => h("button", {
+                        key: option.id,
+                        type: "button",
+                        className: clsx(styles.settingsChoice, layout === option.id && styles.settingsChoiceActive),
+                        "aria-pressed": layout === option.id,
+                        onClick: () => setLayout(option.id)
+                    }, option.label))
+                )
+            ),
+            h("div", { className: styles.settingsRow },
+                h("span", { className: styles.settingsRowLabel }, t("settings.paletteLabel")),
+                h("div", { className: styles.settingsChoices, role: "group", "aria-label": t("settings.paletteLabel") },
+                    CALENDAR_PALETTES.map(option => h("button", {
+                        key: option.id,
+                        type: "button",
+                        className: clsx(styles.settingsChoice, palette === option.id && styles.settingsChoiceActive),
+                        "aria-pressed": palette === option.id,
+                        onClick: () => setPalette(option.id)
+                    },
+                        h("span", { className: styles.settingsSwatch, style: { background: option[dark ? "dark" : "light"] } }),
+                        h("span", null, settingsLabel(option, lang))
+                    ))
+                )
+            ),
+            h("div", { className: styles.settingsActions },
+                h("button", { type: "button", className: styles.settingsReset, onClick: resetAppearance }, t("settings.reset"))
+            )
         )
     );
 }

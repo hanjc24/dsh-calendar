@@ -4,7 +4,7 @@ import { JSDOM } from 'jsdom';
 export const ROOT_URL = new URL('../../', import.meta.url);
 export const PKG = JSON.parse(readFileSync(new URL('package.json', ROOT_URL), 'utf8'));
 export const SOURCE = readFileSync(new URL('lib/client.js', ROOT_URL), 'utf8').replace(/\r\n/g, '\n');
-const EXPOSE = 'module.exports.__themeProbe = { CalendarPanel, Launcher, ConnectionForm, CoachmarkTour, computeTourLayout, DSH_STYLES, DSH_FONTS, DSH_DEFAULT_FONT, writeDshStyle, readDshStyle, writeDshFont, readDshFont, calendarAppearance, CSS };';
+const EXPOSE = 'module.exports.__themeProbe = { CalendarPanel, CalendarSettingsSection, Launcher, ConnectionForm, CoachmarkTour, computeTourLayout, DSH_STYLES, DSH_FONTS, DSH_DEFAULT_FONT, writeDshStyle, readDshStyle, writeDshFont, readDshFont, calendarAppearance, CSS };';
 if (!SOURCE.includes('return module.exports;')) {
   throw new Error('client.js export contract changed');
 }

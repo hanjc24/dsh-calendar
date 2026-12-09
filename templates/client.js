@@ -42,6 +42,13 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "settings.cardTitle": "日历工作台",
                 "settings.cardHint": "打开后可在连接设置里配置账号。",
                 "settings.open": "打开日历工作台",
+                "settings.appearanceTitle": "外观",
+                "settings.appearanceHint": "只影响日历工作台；选择「DSH 原生」时跟随宿主主题和字体。",
+                "settings.styleLabel": "界面风格",
+                "settings.fontLabel": "字体搭配",
+                "settings.layoutLabel": "布局",
+                "settings.paletteLabel": "事件配色",
+                "settings.reset": "恢复默认（DSH 原生）",
                 "view.month": "月", "view.week": "周", "view.agenda": "议程",
                 "action.today": "今天", "action.prev": "上", "action.next": "下", "action.new": "新建日程",
                 "action.refresh": "刷新", "action.retry": "重试", "action.edit": "编辑", "action.delete": "删除",
@@ -144,6 +151,13 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
                 "settings.cardTitle": "Calendar workbench",
                 "settings.cardHint": "Open it to configure the account in Connection settings.",
                 "settings.open": "Open calendar workbench",
+                "settings.appearanceTitle": "Appearance",
+                "settings.appearanceHint": "Applies only to the calendar workbench. DSH native follows the host theme and fonts.",
+                "settings.styleLabel": "Style",
+                "settings.fontLabel": "Font pairing",
+                "settings.layoutLabel": "Layout",
+                "settings.paletteLabel": "Event palette",
+                "settings.reset": "Reset to DSH native",
                 "view.month": "Month", "view.week": "Week", "view.agenda": "Agenda",
                 "action.today": "Today", "action.prev": "Prev", "action.next": "Next", "action.new": "New event",
                 "action.refresh": "Refresh", "action.retry": "Retry", "action.edit": "Edit", "action.delete": "Delete",
@@ -1872,10 +1886,10 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             const cannotEdit = event => readOnly || event?.readOnly === true;
             const [connOpen, setConnOpen] = useState(false);
             const [tool, setTool] = useState("schedule");
-            const [layout, setLayout] = useState(loadCalendarLayout);
-            const [palette, setPalette] = useState(loadCalendarPalette);
-            const [dshStyle, setDshStyle] = useDshStyle(React);
-            const [dshFont, setDshFont] = useDshFont(React);
+            const [layout] = useCalendarPreference(CALENDAR_LAYOUT_KEY, loadCalendarLayout, CALENDAR_LAYOUT_EVENT);
+            const [palette] = useCalendarPreference(CALENDAR_PALETTE_KEY, loadCalendarPalette, CALENDAR_PALETTE_EVENT);
+            const [dshStyle] = useDshStyle(React);
+            const [dshFont] = useDshFont(React);
             const dark = useCalendarDarkMode(workbench && dshStyle === "harness");
             const appearance = useMemo(() => workbench ? calendarAppearance(layout, palette, dark ? "dark" : "light", dshStyle) : undefined,
                 [workbench, layout, palette, dark, dshStyle]);
@@ -2299,9 +2313,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             const isDarwin = workbench && document.documentElement.dataset.platform === "darwin";
             const quickKey = isDarwin ? "⌘⇧K" : "Ctrl+Shift+K";
             const compactQuickKey = isDarwin ? "⌘K" : "^K";
-            const layoutOptions = workbench ? calendarLayoutOptions() : [];
-            const selectLayout = value => { setLayout(value); storeCalendarPreference(CALENDAR_LAYOUT_KEY, value); };
-            const selectPalette = value => { setPalette(value); storeCalendarPreference(CALENDAR_PALETTE_KEY, value); };
             const reviewConflicts = () => setUtility("conflicts");
             const canCreate = !demo && configured !== null && !toolBusy && !readOnly;
             const closeTour = (restoreFocus = false) => {
@@ -2321,14 +2332,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     side: "bottom",
                     title: calendarText("今日聚焦条：下一场倒计时、冲突状态与快速新建", "Today Focus Ribbon: countdown, conflicts & quick add"),
                     desc: calendarText("聚焦条常驻日历画布上方，一眼看清今天日期、下一场日程倒计时与无冲突/告警状态，支持 1 键「+ 快速新建」或回到今天；点顶栏「日历连接」可配置 iCloud / Google / CalDAV。", "The Today Focus Ribbon keeps today's date, next event countdown, conflict status, and + Quick add always in view; configure iCloud, Google OAuth, Nextcloud, or CalDAV in Connection.")
-                },
-                {
-                    id: "layout",
-                    selector: '[data-tour="calendar-layout"]',
-                    fallback: ".dsh-style-switcher",
-                    side: "bottom",
-                    title: calendarText("Bento 默认布局 · 四种空间布局与 13 风格 / 8 字体", "Bento default layout · 4 layouts, 13 styles & 8 fonts"),
-                    desc: calendarText("工作台默认以 Bento 卡片风呈现，可在顶栏 1 键切换「原生 / 浮岛 / 聚光 / Bento」及 13 套视觉风格与 8 套字体；按 M / W / A 切换月、周或议程视图并支持周视图拖拽改期。", "Starts in the Bento card studio by default—switch Native / Island / Focus / Bento plus 13 styles & 8 fonts from the header, and press M / W / A for Month, Week (drag-to-reschedule), or Agenda views.")
                 },
                 {
                     id: "availability",
@@ -2361,16 +2364,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     label: calendarText("切换到" + t("view." + name) + "视图", "Switch to " + t("view." + name)),
                     run: () => { backToSchedule(); selectView(name); }
                 })),
-                ...layoutOptions.map(option => ({
-                    id: option.id,
-                    label: calendarText("切换布局 · ", "Switch layout · ") + option.label,
-                    run: () => selectLayout(option.id)
-                })),
-                ...DSH_STYLES.map(preset => ({
-                    id: "style-" + preset.id,
-                    label: calendarText("切换风格 · " + preset.zh, "Switch style · " + preset.en),
-                    run: () => setDshStyle(preset.id)
-                }))
             ] : [];
             function onWorkbenchKeyDown(event) {
                 if (layerOpen || toolBusy || event.defaultPrevented || event.nativeEvent?.isComposing) return;
@@ -2394,7 +2387,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 tool === "schedule" ? period : null,
                 tool === "schedule" ? views : null,
                 h("span", { className: styles["dshc-spacer"] }),
-                h(StyleSwitcher, { style: dshStyle, font: dshFont, onChange: setDshStyle, onFontChange: setDshFont, lang: UI_LANG, compact: true }),
                 h(Btn, { disabled: configured === null || toolBusy, onClick: () => setConnOpen(true) }, t("conn.button")),
                 readOnly ? null : h(Btn, { disabled: demo || toolBusy, onClick: () => importOpen ? backToSchedule() : setTool("import") }, t("import.open")),
                 h(Btn, { disabled: demo || configured !== true || toolBusy, onClick: () => availabilityOpen ? backToSchedule() : showAvailability() }, availabilityLabel),
@@ -2435,10 +2427,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                         "aria-label": quickLabel, title: quickLabel + " (" + quickKey + ")",
                         onClick: () => setUtility("commands"), "aria-keyshortcuts": "Control+Shift+K Meta+Shift+K"
                     }, h("kbd", { className: styles.triggerKey }, compactQuickKey)) : null,
-                    readOnly ? null : h(Btn, { variant: "primary", icon: "plus", "data-tour": "calendar-new-event", disabled: !canCreate, onClick: startDraft }, t("action.new")),
-                    h(StyleSwitcher, { style: dshStyle, font: dshFont, onChange: setDshStyle, onFontChange: setDshFont, lang: UI_LANG, compact: true }),
-                    workbench ? h(CalendarLayoutPicker, { layout, options: layoutOptions, onChange: selectLayout }) : null,
-                    workbench ? h(CalendarPalettePicker, { palette, dark, onChange: selectPalette }) : null
+                    readOnly ? null : h(Btn, { variant: "primary", icon: "plus", "data-tour": "calendar-new-event", disabled: !canCreate, onClick: startDraft }, t("action.new"))
                 )
             ) : null;
 

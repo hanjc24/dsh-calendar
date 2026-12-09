@@ -1,4 +1,6 @@
 const CALENDAR_LAYOUT_KEY = "dsh-calendar:layout";
+const CALENDAR_LAYOUT_EVENT = "dsh-calendar:layout-change";
+const CALENDAR_PALETTE_EVENT = "dsh-calendar:palette-change";
 const CALENDAR_RAIL_KEY = "dsh-calendar:rail-width";
 const RAIL_MIN_WIDTH = 180;
 const RAIL_MAX_WIDTH = 360;
@@ -14,14 +16,39 @@ function readCalendarPreference(key) {
     try { return window.localStorage.getItem(key); } catch { return null; }
 }
 
+function calendarPreferenceEvent(key) {
+    return key === CALENDAR_LAYOUT_KEY ? CALENDAR_LAYOUT_EVENT : CALENDAR_PALETTE_EVENT;
+}
+
 function storeCalendarPreference(key, value) {
     try { window.localStorage.setItem(key, String(value)); } catch { /* Private storage is optional. */ }
+    try { window.dispatchEvent(new window.Event(calendarPreferenceEvent(key))); } catch { /* Non-DOM or blocked event dispatch. */ }
+}
+
+/** 布局/配色是设置页与工作台共享的偏好：同一窗口用自定义事件，跨标签页用 storage。 */
+function useCalendarPreference(key, load, event) {
+    const [value, setValue] = useState(load);
+    useEffect(() => {
+        const sync = () => setValue(load());
+        window.addEventListener("storage", sync);
+        window.addEventListener(event, sync);
+        return () => {
+            window.removeEventListener("storage", sync);
+            window.removeEventListener(event, sync);
+        };
+    }, [key, event, load]);
+    const update = next => {
+        const resolved = typeof next === "function" ? next(value) : next;
+        storeCalendarPreference(key, resolved);
+        setValue(load());
+    };
+    return [value, update];
 }
 
 function loadCalendarLayout() {
     const raw = readCalendarPreference(CALENDAR_LAYOUT_KEY);
     const layout = raw === "bento" ? "cards" : raw;
-    return Object.hasOwn(LAYOUT_CLASSES, layout) ? layout : "cards";
+    return Object.hasOwn(LAYOUT_CLASSES, layout) ? layout : "native";
 }
 
 function calendarLayoutOptions() {

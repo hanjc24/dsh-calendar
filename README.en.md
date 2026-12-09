@@ -4,7 +4,7 @@
 
 > **Inspect schedules, find open slots, and verify conflicts before writing to CalDAV calendars.**
 
-Native calendar workbench for DeepSeek Harness (`>=0.2.2-rc.3`): opens in the tactile **Bento** card studio with a live **Today Focus Ribbon**, 4 switchable layouts, and 13 bright styles × 8 fonts.
+Native calendar workbench for DeepSeek Harness (`>=0.2.2-rc.3`): opens in the **DSH native** layout with a live **Today Focus Ribbon**; layouts, 13 visual styles and 8 font pairings switch from Settings → Calendar.
 
 [![npm](https://img.shields.io/npm/v/dsh-calendar)](https://www.npmjs.com/package/dsh-calendar) [![downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-downloads.svg)](https://www.npmjs.com/package/dsh-calendar) [![total downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-total-downloads.svg)](https://www.npmjs.com/package/dsh-calendar)
 
@@ -14,23 +14,23 @@ Native calendar workbench for DeepSeek Harness (`>=0.2.2-rc.3`): opens in the ta
   <source media="(prefers-color-scheme: dark) and (max-width: 640px)" srcset="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-en-mobile-dark.svg">
   <source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-en-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-en-dark.svg">
-  <img src="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-en-light.svg" alt="Bento calendar studio & Today Focus Ribbon: inspect events, find slots, and review before saving. · workflow illustration" width="100%">
+  <img src="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-en-light.svg" alt="Calendar workbench & Today Focus Ribbon: inspect events, find slots, and review before saving. · workflow illustration" width="100%">
 </picture>
 
 ## Features
 
 | Pillar | Capabilities |
 | :--- | :--- |
-| **Bento Studio + Focus Ribbon** | Default tactile **Bento** card grid (toggle Native / Floating / Spotlight / Bento) paired with a live **Today Focus Ribbon** (countdown, conflict badge & `+ Quick event`) |
+| **Native workbench + Focus Ribbon** | Follows the DSH native layout by default, paired with a live **Today Focus Ribbon** (countdown, conflict badge & `+ Quick event`). Layouts (Native / Floating / Spotlight / Bento) and appearance live in Settings |
 | **Multi-View Scheduling** | Month / Week / Agenda views (`M`/`W`/`A`), week-view drag-to-reschedule (15-min snap + 5s undo), iCloud auto-discovery & text/screenshot smart drafts |
 | **Open-Slot Finder & Share** | Search available times by duration, weekdays & buffers (`F`), then copy formatted slot summaries straight to chat or email |
 | **Conflict-Safe Writes & ICS** | Every new draft and `.ics` import checks overlaps and duplicates before saving to CalDAV |
-| **Tour & Synced Themes** | 4-step `? Tour` spotlight guide, 13 visual styles, 4 event palettes, and 8 fonts (default: style-matched font) with soft-slate dark mode |
+| **Tour & Synced Themes** | 3-step `? Tour` spotlight guide; 13 visual styles, 4 event palettes, and 8 fonts managed in Settings; DSH native follows the host theme |
 
 <details>
-<summary>See a workbench example (Bento + Today Focus Ribbon)</summary>
+<summary>See a workbench example (Bento layout + Today Focus Ribbon; switchable in Settings)</summary>
 
-![Calendar default Bento studio layout with Today Focus Ribbon](https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/screen-en.webp)
+![Calendar workbench example (Bento layout) with Today Focus Ribbon](https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/screen-en.webp)
 
 Calendar running in DeepSeek Harness 0.2.2-rc.3 with sample events.
 
