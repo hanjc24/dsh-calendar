@@ -4,7 +4,7 @@
 
 > **看清今日日程、精准找空档，并在冲突核对后安全写入 CalDAV 日历。**
 
-DeepSeek Harness（`>=0.2.2-rc.3`）原生日历工作台：默认 **DSH 原生**布局搭配顶部**今日聚焦条**；显示时区、周视图起始小时、布局、13 套设计风格与 8 套字体搭配在「设置 → 日历」里切换。
+DeepSeek Harness（`>=0.2.2-rc.3`）原生日历工作台：默认 **DSH 原生**布局与两层工具栏（日期 + 视图/刷新），日期选择用迷你月历浮窗，下一场与冲突状态在底部；显示时区、周视图起始小时、布局、13 套设计风格与 8 套字体搭配在「设置 → 日历」里切换。
 
 [![npm](https://img.shields.io/npm/v/dsh-calendar)](https://www.npmjs.com/package/dsh-calendar) [![downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-downloads.svg)](https://www.npmjs.com/package/dsh-calendar) [![total downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-total-downloads.svg)](https://www.npmjs.com/package/dsh-calendar)
 
@@ -14,25 +14,25 @@ DeepSeek Harness（`>=0.2.2-rc.3`）原生日历工作台：默认 **DSH 原生*
   <source media="(prefers-color-scheme: dark) and (max-width: 640px)" srcset="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-zh-mobile-dark.svg">
   <source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-zh-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-zh-dark.svg">
-  <img src="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-zh-light.svg" alt="日历工作台与今日聚焦条：看清日程、定位空档并核对写入。 · 流程示意" width="100%">
+  <img src="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-zh-light.svg" alt="日历工作台：看清日程、定位空档并核对写入。 · 流程示意" width="100%">
 </picture>
 
 ## 核心能力
 
 | 模块 | 核心特性 |
 | :--- | :--- |
-| **原生工作台 + 今日聚焦条** | 默认跟随 DSH 原生布局；顶部聚焦条实时展示今日徽章、下一日程倒计时、冲突状态与 `+ 快速新建`。布局（原生 / 浮岛 / 聚光 / Bento）与外观在设置页切换 |
+| **两层工具栏 + 底部状态** | 默认跟随 DSH 原生布局；工具栏展示日期导航、视图切换与刷新，下一场倒计时和冲突状态在日历底部。布局（原生 / 浮岛 / 聚光 / Bento）与外观在设置页切换 |
 | **多视图与高效排期** | 月 / 周 / 议程视图（快捷键 `M`/`W`/`A`）、周视图 15 分钟拖拽改期（5 秒撤销）、iCloud 自动发现及文字/截图智能生成草稿 |
 | **找空闲时段与一键邀约** | 按时长、工作日与前后缓冲检索空档（`F`），支持「复制空闲时段文案」直发微信/钉钉/Slack/邮件，或直接套用新建草稿 |
 | **冲突核对与 ICS 导入** | 新建草稿与 `.ics` 文件/文本导入均先检查重叠冲突与去重，确认后再写入远端日历 |
-| **导览与跨插件外观** | 内置 3 步交互式 `? 引导` 聚光灯导览；13 套设计风格、4 套事件配色与 8 套字体搭配在「设置 → 日历」里管理（默认跟随宿主） |
+| **导览与跨插件外观** | 内置 4 步交互式 `? 引导` 聚光灯导览（日期/视图、拖拽与快捷键、找空档、智能建稿）；13 套设计风格、4 套事件配色与 8 套字体搭配在「设置 → 日历」里管理（默认跟随宿主） |
 
 <details>
-<summary>查看工作台实景截图（示例为 Bento 布局 + 今日聚焦条，可在设置中切换）</summary>
+<summary>查看工作台实景截图（示例为旧版 Bento 布局；当前版本已合并为两层工具栏）</summary>
 
-![Calendar 工作台示例（Bento 布局）与今日聚焦条](https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/screen-zh.webp)
+![Calendar 工作台示例（旧版 Bento 布局）](https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/screen-zh.webp)
 
-截图来自 DeepSeek Harness 0.2.2-rc.3 中的 Calendar（示例使用 Bento 布局与今日聚焦条），使用示例日程；默认布局为 DSH 原生。
+截图来自 DeepSeek Harness 0.2.2-rc.3 中的 Calendar（示例使用旧版 Bento 布局与今日聚焦条），使用示例日程；当前版本默认布局为 DSH 原生，并已合并为两层工具栏。
 
 </details>
 

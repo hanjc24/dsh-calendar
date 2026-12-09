@@ -41,9 +41,7 @@ test('shipped agenda keeps long text and touch targets inside the phone workbenc
             return {
               coarse: matchMedia('(pointer: coarse)').matches,
               overflow: area.scrollWidth - area.clientWidth,
-              sourceOverflow: one('.dsh-calendar_calendarSource').scrollWidth - one('.dsh-calendar_calendarSource').clientWidth,
-              mini: visible(one('.dsh-calendar_miniCalendar')),
-              columns: getComputedStyle(one('.dsh-calendar_railScroll')).gridTemplateColumns,
+              dateJump: visible(one('button[aria-label="选择日期"]')),
               lines: new Set([...range.getClientRects()].map(rect => rect.top)).size,
               short: controls.filter(el => box(el).height < 39.99).map(el => [el.title || el.textContent || el.className, box(el).height]),
               focusHeights: ['.dsh-calendar_focusDatePill', '.dsh-calendar_focusQuickNew'].map(s => box(one(s)).height),
@@ -51,12 +49,10 @@ test('shipped agenda keeps long text and touch targets inside the phone workbenc
           });
           assert.equal(result.coarse, touch);
           assert.equal(result.overflow, 0);
-          assert.equal(result.mini, !touch);
+          assert.equal(result.dateJump, false, 'agenda has no date picker (its range starts today)');
           if (touch) {
             assert.deepEqual(result.short, []);
             assert(result.focusHeights.every(height => height >= 40));
-            assert.match(result.columns, /^[\d.]+px$/);
-            assert.equal(result.sourceOverflow, 0);
             assert(result.lines > 1);
           } else {
             assert(result.focusHeights.every(height => height < 40));

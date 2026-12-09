@@ -1231,7 +1231,7 @@ window.__ModuleLoader__.load({ id: "dsh-calendar", factory: (require) => {
             });
             return h("div", { className: styles.weekView }, allDay.length > 0
                 ? h("div", { className: styles.allDayList }, allDay.map((event) => h(Row, { key: eventKey(event), event, onClick: onPick, conflicted: conflicted?.has(event), editable: canCreate })))
-                : null, h("div", { className: "dshc-week", ref: scroller }, hoursColumn, dayColumns), canEdit === true ? h("div", { className: styles["dshc-draghint"] }, t("drag.hint")) : null);
+                : null, h("div", { className: "dshc-week", ref: scroller }, hoursColumn, dayColumns));
         }
         /** 议程视图：从今天起按天分组，最像「接下来要干什么」。 */
         function AgendaView(props) {
@@ -2014,7 +2014,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             activeCalendarTimeZone = timeZone;
             const [view, setView] = useState(loadStoredView);
             const [anchor, setAnchor] = useState(() => calendarToday());
-            const [showCalendar, setShowCalendar] = useState(true);
             const [hiddenCalendars, setHiddenCalendars] = useState(() => new Set());
             const toggleCalendar = id => setHiddenCalendars(previous => {
                 const next = new Set(previous);
@@ -2144,7 +2143,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 return override === undefined ? event : Object.assign({}, event, override);
             }), [data.events, overrides]);
             const calendarRows = Array.isArray(conn?.calendars) && conn.calendars.length > 1 ? conn.calendars : null;
-            const calendarVisible = calendarRows ? calendarRows.some(row => !hiddenCalendars.has(row.id)) : showCalendar;
+            const calendarVisible = calendarRows ? calendarRows.some(row => !hiddenCalendars.has(row.id)) : true;
             const visibleEvents = useMemo(() => {
                 if (demo) return eventsWithMoves;
                 if (!calendarVisible) return NO_EVENTS;
@@ -2425,6 +2424,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 items: VIEWS.map(value => ({ value, label: t("view." + value) })), value: view, onChange: selectView
             });
             const period = h("div", { className: styles.period },
+                view !== "agenda" ? h(DateJump, { anchor, onPick: setAnchor }) : null,
                 view !== "agenda" ? h(Btn, { onClick: () => setAnchor(calendarToday()) }, t("action.today")) : null,
                 view !== "agenda" ? h(IconButton, { icon: "left", label: t("action.prev"), onClick: () => step(-1) }) : null,
                 view !== "agenda" ? h(IconButton, { icon: "right", label: t("action.next"), onClick: () => step(1) }) : null,
@@ -2451,12 +2451,20 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             };
             const tourSteps = [
                 {
-                    id: "focus-ribbon",
-                    selector: '[data-calendar-focus-ribbon="true"]',
-                    fallback: '[data-tour="calendar-views"]',
+                    id: "calendar-toolbar",
+                    selector: '[data-tour="calendar-toolbar"]',
+                    fallback: ".calendarToolbar",
                     side: "bottom",
-                    title: calendarText("今日聚焦条：下一场倒计时、冲突状态与快速新建", "Today Focus Ribbon: countdown, conflicts & quick add"),
-                    desc: calendarText("聚焦条常驻日历画布上方，一眼看清今天日期、下一场日程倒计时与无冲突/告警状态，支持 1 键「+ 快速新建」或回到今天；连接、界面风格与时区都在「设置 → 日历」里配置。", "The Today Focus Ribbon keeps today's date, next event countdown, conflict status, and + Quick add always in view; connection, appearance and timezone live in Settings → Calendar.")
+                    title: calendarText("日期与视图：从工具栏快速跳转", "Date & views: jump from the toolbar"),
+                    desc: calendarText("工具栏最左侧的日历按钮打开迷你月历；「今天」和左右箭头换日期，M / W / A 切换月、周、议程。连接、界面风格与时区都在「设置 → 日历」里配置。", "The calendar button at the start of the toolbar opens a mini calendar; Today and the arrows change the date, and M / W / A switch Month, Week and Agenda. Connection, appearance and timezone live in Settings → Calendar.")
+                },
+                {
+                    id: "calendar-canvas",
+                    selector: '[data-tour="calendar-canvas"]',
+                    fallback: ".calendarSurface",
+                    side: "top",
+                    title: calendarText("拖拽改期与键盘快捷键", "Drag to reschedule & keyboard shortcuts"),
+                    desc: calendarText("周视图里可以直接拖动日程改期：上下拖改时间、左右拖换天，拖块底部改时长；键盘 ↑/↓ 挪 15 分钟、Shift+↑/↓ 挪 1 小时、←/→ 挪一天。按 N 新建、F 找空闲、Ctrl/⌘+Shift+K 打开快捷操作。", "In the week view drag events to reschedule: up/down changes the time, left/right changes the day, the bottom edge changes the duration. Keyboard: ↑/↓ moves 15 minutes, Shift+↑/↓ an hour, ←/→ a day. Press N to create, F for free time, Ctrl/⌘+Shift+K for quick actions.")
                 },
                 {
                     id: "availability",
@@ -2474,7 +2482,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     fallback: ".topbar",
                     side: "bottom",
                     title: calendarText("冲突检查与从文字 / 截图智能建日程", "Conflict checks & smart drafts from text or screenshots"),
-                    desc: calendarText("点击「新建日程」或聚焦条「+ 快速新建」，可粘贴通知文字或拖入截图自动生成草稿，保存前自动检测时间重叠并在侧栏汇总冲突。", "Paste message text or drop a screenshot in New event / + Quick add to generate a reviewed draft, with automatic overlap detection before saving.")
+                    desc: calendarText("点击右上角「新建日程」，可粘贴通知文字或拖入截图自动生成草稿；保存前自动检测时间重叠，冲突状态显示在日历右下角。", "Click New event in the top-right to paste message text or drop a screenshot into a draft; overlaps are checked before saving and conflicts appear in the calendar's bottom-right corner.")
                 }
             ];
             const commandActions = workbench ? [
@@ -2482,7 +2490,6 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                 { id: "availability", key: "f", label: availabilityLabel, run: showAvailability, disabled: demo || configured === null },
                 { id: "conflicts", label: calendarText("查看日程冲突", "Review scheduling conflicts"), run: reviewConflicts, disabled: conflicts === 0 },
                 ...(readOnly ? [] : [{ id: "import", label: t("import.open"), run: () => setTool("import"), disabled: demo }]),
-                { id: "connection", label: t("conn.title"), run: () => setTool("connection"), disabled: configured === null },
                 { id: "tour", label: calendarText("使用引导", "Interactive guide"), run: () => setTour({ open: true, step: 0, manual: true }) },
                 ...VIEWS.map(name => ({
                     id: name, key: name[0],
@@ -2580,19 +2587,13 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                     calendar
                 );
             };
-            const schedule = tool === "schedule" ? h(ScheduleLayout, {
-                resizable: workbench && !compact,
-                rail: compact ? null : h(ScheduleRail, {
-                    id: viewId + "-sidebar",
-                    anchor, onPick: setAnchor, source, showing: calendarVisible, onVisibilityChange: setShowCalendar,
-                    calendars: calendarRows, hiddenCalendars, onToggleCalendar: toggleCalendar,
-                    conflicts, overlap, workbench, loading: configured === null,
-                    onReviewConflicts: workbench ? reviewConflicts : undefined
-                })
-            },
+            const schedule = tool === "schedule" ? h("div", { className: styles.schedule },
                 h("div", { className: styles.scheduleMain },
-                    compact ? null : h("div", { className: styles.calendarToolbar }, period,
+                    compact ? null : h("div", { className: styles.calendarToolbar, "data-tour": "calendar-toolbar" }, period,
                         h("div", { className: styles.period, "data-tour": "calendar-views" }, views,
+                            calendarRows ? h(CalendarFilter, {
+                                calendars: calendarRows, hiddenCalendars, onToggle: toggleCalendar
+                            }) : null,
                             workbench && conflicts > 0 ? h(Btn, {
                                 className: styles.toolbarConflicts, icon: "warning", onClick: reviewConflicts
                             }, calendarText("查看日程冲突", "Review conflicts")) : null,
@@ -2602,26 +2603,14 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
                         h("span", { className: styles["dshc-spacer"] }),
                         h(Btn, { onClick: reload }, t("action.retry"))
                     ) : null,
-                    !compact ? h(TodayFocusRibbon, {
-                        events: visibleEvents,
-                        conflicts,
-                        canCreate,
-                        readOnly,
-                        configured,
-                        demo,
-                        onJumpToday: () => setAnchor(calendarToday()),
-                        onOpenEvent: openEvent,
-                        onReviewConflicts: reviewConflicts,
-                        onCreate: startDraft
-                    }) : null,
-                    h("div", { className: styles.calendarSurface },
+                    h("div", { className: styles.calendarSurface, "data-tour": "calendar-canvas" },
                         h("div", { id: viewId + "-" + view + "-panel", className: "dsh-tab-panel", role: "tabpanel", "aria-labelledby": viewId + "-" + view }, renderCalendar())
                     ),
                     h("footer", { className: styles["dshc-footer"] },
-                        h("span", null, t("count.events", { n: visibleEvents.length }) +
-                            (visibleEvents.some(event => event.isOccurrence) ? " · " + t("count.occurrences", { n: visibleEvents.filter(event => event.isOccurrence).length }) : "")),
-                        workbench ? h(CalendarShortcutHints, { quickKey, canCreate: !readOnly }) : null,
-                        compact && source ? h("span", null, t("conn.current", { summary: source })) : null
+                        h(NextEventPill, { events: visibleEvents, onOpenEvent: openEvent }),
+                        compact && source ? h("span", null, t("conn.current", { summary: source })) : null,
+                        h("span", { className: styles["dshc-spacer"] }),
+                        h(ConflictStatus, { conflicts, overlap, onReview: reviewConflicts })
                     )
                 )
             ) : null;

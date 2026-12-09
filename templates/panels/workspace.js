@@ -6,10 +6,6 @@ const CALENDAR_TIMEZONE_KEY = "dsh-calendar:timezone";
 const CALENDAR_TIMEZONE_EVENT = "dsh-calendar:timezone-change";
 const CALENDAR_WEEK_START_KEY = "dsh-calendar:week-start-hour";
 const CALENDAR_WEEK_START_EVENT = "dsh-calendar:week-start-change";
-const CALENDAR_RAIL_KEY = "dsh-calendar:rail-width";
-const RAIL_MIN_WIDTH = 180;
-const RAIL_MAX_WIDTH = 360;
-const RAIL_DEFAULT_WIDTH = 236;
 const LAYOUT_CLASSES = {
     native: undefined,
     floating: styles.layoutFloating,
@@ -95,66 +91,41 @@ function formatCountdownBadge(event, now) {
     return calendarText(days + " 天后", "in " + days + "d");
 }
 
-function TodayFocusRibbon({ events, conflicts, canCreate, readOnly = false, configured, demo, onJumpToday, onOpenEvent, onReviewConflicts, onCreate }) {
+function NextEventPill({ events, onOpenEvent }) {
     const now = new Date();
-    const today = calendarToday();
-    const todayText = UI_LANG === "en"
-        ? today.toLocaleDateString("en-US", { month: "short", day: "numeric", weekday: "short" })
-        : (today.getMonth() + 1) + "月" + today.getDate() + "日 周" + WEEKDAYS_ZH[isoWeekday(today) - 1];
-    const upcoming = sortForDisplay(events).filter(ev => {
-        if (ev.status?.toUpperCase() === "CANCELLED") return false;
-        if (ev.allDay) return dayKey(endDate(ev)) > zonedDayKey(now);
-        return endDate(ev).getTime() > now.getTime();
+    const nextEvent = sortForDisplay(events).find(event => {
+        if (event.status?.toUpperCase() === "CANCELLED") return false;
+        if (event.allDay) return dayKey(endDate(event)) > zonedDayKey(now);
+        return endDate(event).getTime() > now.getTime();
     });
-    const nextEvent = upcoming[0] || null;
+    if (!nextEvent) return null;
+    const when = (nextEvent.allDay ? "" : zonedHhmm(startDate(nextEvent)) + " · ") + formatCountdownBadge(nextEvent, now);
+    return h("button", {
+        type: "button",
+        className: styles.nextEventPill,
+        "data-tour": "calendar-next-event",
+        onClick: () => onOpenEvent(nextEvent),
+        title: formatWhen(nextEvent)
+    },
+        h("span", { className: styles.nextEventTag }, calendarText("下一场", "Next")),
+        h("span", { className: styles.nextEventTitle }, nextEvent.summary),
+        h("span", { className: styles.nextEventMeta }, when)
+    );
+}
+
+function ConflictStatus({ conflicts, overlap, onReview }) {
     const hasConflicts = conflicts > 0;
     return h("div", {
-        className: styles.focusRibbon,
-        "data-calendar-focus-ribbon": "true",
-        "data-tour": "calendar-focus-ribbon",
-        "data-window-drag-exclude": "",
-        role: "region",
-        "aria-label": calendarText("今日聚焦条", "Today focus ribbon")
+        className: clsx(styles.conflictStatus, hasConflicts ? styles.warn : styles.ok),
+        "data-calendar-conflict-status": "true",
+        title: hasConflicts && overlap ? formatWhen(overlap) : undefined
     },
-        h("button", {
-            type: "button",
-            className: styles.focusDatePill,
-            onClick: onJumpToday,
-            title: calendarText("回到今天", "Jump to today")
-        },
-            h("span", { className: styles.focusDot, "aria-hidden": "true" }),
-            h("span", { className: styles.focusDateLabel }, calendarText("今天", "Today")),
-            h("span", { className: styles.focusDateValue }, todayText)
-        ),
-        nextEvent ? h("button", {
-            type: "button",
-            className: styles.focusNextPill,
-            onClick: () => onOpenEvent(nextEvent),
-            title: formatWhen(nextEvent)
-        },
-            h("span", { className: styles.focusNextTag }, calendarText("下一场", "Next")),
-            h("span", { className: styles.focusNextTitle }, nextEvent.summary),
-            h("span", { className: styles.focusCountdown }, (nextEvent.allDay ? "" : zonedHhmm(startDate(nextEvent)) + " · ") + formatCountdownBadge(nextEvent, now))
-        ) : h("div", { className: styles.focusClearPill },
-            h("span", null, demo ? calendarText("示例日历 · 今日余下时间空闲", "Sample · Clear ahead") : configured === false ? calendarText("连接日历后自动显示下一场日程", "Connect calendar to track upcoming events") : calendarText("今日余下时间空闲", "Clear schedule ahead"))
-        ),
-        h("div", { className: styles.focusRight },
-            hasConflicts ? h("button", {
-                type: "button",
-                className: clsx(styles.focusConflictPill, styles.warn),
-                onClick: onReviewConflicts
-            }, h(Icon, { name: "warning", size: 13 }), h("span", null, calendarText(conflicts + " 处冲突", conflicts + " conflict" + (conflicts === 1 ? "" : "s"))))
-            : h("span", { className: styles.focusConflictPill },
-                h(Icon, { name: "check", size: 13 }),
-                h("span", null, calendarText("无时间冲突", "Conflict-free"))
-            ),
-            readOnly ? null : h("button", {
-                type: "button",
-                className: styles.focusQuickNew,
-                disabled: !canCreate,
-                onClick: onCreate
-            }, calendarText("+ 快速新建", "+ Quick add"))
-        )
+        h(Icon, { name: hasConflicts ? "warning" : "check", size: 13 }),
+        h("span", { role: "status" }, hasConflicts
+            ? calendarText(conflicts + " 处冲突", conflicts + " conflict" + (conflicts === 1 ? "" : "s"))
+            : calendarText("无时间冲突", "Conflict-free")),
+        hasConflicts && onReview ? h(Btn, { variant: "ghost", className: styles.conflictLink, onClick: onReview },
+            calendarText("查看", "Review")) : null
     );
 }
 
@@ -172,43 +143,6 @@ function CalendarLayoutPicker({ layout, options, onChange }) {
         h("div", { className: styles.layoutDropdown },
             h(Picker, { label, value: layout, compact: true, options, onChange })
         )
-    );
-}
-
-function CalendarShortcutHints({ quickKey, canCreate = true }) {
-    const hints = [
-        ["W / M / A", calendarText("周 / 月 / 议程", "Week / Month / Agenda")],
-        ...(canCreate ? [["N", t("action.new")]] : []),
-        ["F", calendarText("找空闲时段", "Find available time")],
-        [quickKey, calendarText("快捷操作", "Quick actions")]
-    ];
-    return h("div", { className: styles.shortcutHints },
-        hints.map(([keys, label]) => h("span", { key: keys },
-            h("kbd", { className: styles.commandKey }, keys), label
-        ))
-    );
-}
-
-function ScheduleLayout({ resizable, rail, children }) {
-    const split = useResizableSplit(React, {
-        key: CALENDAR_RAIL_KEY,
-        initial: RAIL_DEFAULT_WIDTH,
-        min: RAIL_MIN_WIDTH,
-        max: RAIL_MAX_WIDTH
-    });
-    return h("div", {
-        className: styles.schedule,
-        "data-resizable": resizable ? "" : undefined,
-        style: resizable ? { "--calendar-rail-width": split.size + "px" } : undefined
-    },
-        rail,
-        resizable ? renderDshSplitResizer(React, {
-            ...split.resizerProps,
-            className: styles.railHandle,
-            "aria-controls": rail?.props?.id,
-            label: calendarText("调整日历侧栏宽度", "Resize calendar sidebar")
-        }) : null,
-        children
     );
 }
 

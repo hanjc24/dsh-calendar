@@ -77,35 +77,78 @@ function MiniCalendar({ anchor, onPick }) {
     );
 }
 
-function ScheduleRail({ id, anchor, onPick, source, showing, onVisibilityChange, calendars, hiddenCalendars, onToggleCalendar, conflicts, overlap, workbench, loading, onReviewConflicts }) {
-    const hasConflicts = conflicts > 0;
-    const conflictText = hasConflicts
-        ? calendarText(conflicts + " 处时间重叠", conflicts === 1 ? "1 scheduling overlap" : conflicts + " scheduling overlaps")
-        : calendarText("当前范围无冲突", "No conflicts in this range");
-    return h("aside", { id, className: styles.rail, "aria-label": calendarText("日历侧栏", "Calendar sidebar") },
-        h("div", { className: styles.railScroll },
-            h(MiniCalendar, { anchor, onPick }),
-            h("section", { className: styles.railSection },
-                h("h2", null, calendars ? calendarText("日历", "Calendars") : calendarText("已连接日历", "Connected calendar")),
-                h("div", { className: styles.calendarSource }, source && calendars
-                    ? calendars.map(row => h(Chk, { key: row.id, checked: !hiddenCalendars.has(row.id), label: row.name, title: row.name, onChange: () => onToggleCalendar(row.id) }))
-                    : source
-                    ? h(Chk, { checked: showing, label: source, title: source, onChange: onVisibilityChange })
-                    : loading ? renderDshSkeleton(React, { variant: "text", lines: 1, label: t("state.loading") })
-                        : h("p", { className: styles["dshc-sub"] }, calendarText("尚未连接日历", "No calendar connected"))),
-                source && showing ? h("div", { className: clsx(styles.conflictCard, hasConflicts && styles.warn), "data-dsh-card": "" },
-                    h(Icon, { name: hasConflicts ? "warning" : "check", size: 14 }),
-                    h("div", null,
-                        h("span", { role: "status" }, conflictText),
-                        workbench && overlap ? h("div", { className: styles.conflictRange }, formatWhen(overlap)) : null,
-                        hasConflicts && onReviewConflicts ? h(Btn, {
-                            variant: "ghost", className: styles.conflictLink, onClick: onReviewConflicts
-                        }, calendarText("查看冲突", "Review conflicts")) : null
-                    )
-                ) : null
-            )
+/** 悬浮在触发按钮下方；靠 viewport 坐标避免被卡片 overflow 裁掉。 */
+function useAnchoredPopover(open, setOpen) {
+    const triggerRef = useRef(null);
+    const panelRef = useRef(null);
+    useEffect(() => {
+        if (!open) return undefined;
+        const onPointer = event => {
+            if (panelRef.current?.contains?.(event.target) || triggerRef.current?.contains?.(event.target)) return;
+            setOpen(false);
+        };
+        const onKey = event => {
+            if (event.key !== "Escape" || event.defaultPrevented) return;
+            event.preventDefault();
+            setOpen(false);
+        };
+        const onResize = () => setOpen(false);
+        document.addEventListener("pointerdown", onPointer);
+        document.addEventListener("keydown", onKey);
+        window.addEventListener("resize", onResize);
+        return () => {
+            document.removeEventListener("pointerdown", onPointer);
+            document.removeEventListener("keydown", onKey);
+            window.removeEventListener("resize", onResize);
+        };
+    }, [open, setOpen]);
+    return { triggerRef, panelRef };
+}
+
+function DateJump({ anchor, onPick }) {
+    const [open, setOpen] = useState(false);
+    const { triggerRef, panelRef } = useAnchoredPopover(open, setOpen);
+    const label = calendarText("选择日期", "Pick a date");
+    return h("div", { className: styles.dateJump },
+        h("span", { className: styles.dateJumpTrigger, ref: triggerRef },
+            h(IconButton, {
+                icon: "calendar", label, title: label,
+                "aria-haspopup": "dialog", "aria-expanded": open,
+                onClick: () => setOpen(value => !value)
+            })
         ),
-        workbench ? h("div", { className: styles.railUpdates },
-            h(__StardustPluginUpdatesFooter, { React, name: "dsh-calendar" })) : null
+        open ? h("div", {
+            ref: panelRef, className: styles.datePopover, role: "dialog", "aria-modal": "false",
+            "aria-label": label
+        }, h(MiniCalendar, { anchor, onPick: day => { onPick(day); setOpen(false); } })) : null
+    );
+}
+
+function CalendarFilter({ calendars, hiddenCalendars, onToggle }) {
+    const [open, setOpen] = useState(false);
+    const { triggerRef, panelRef } = useAnchoredPopover(open, setOpen);
+    const label = calendarText("选择要显示的日历", "Choose visible calendars");
+    return h("div", { className: styles.calendarFilter },
+        h("span", { className: styles.calendarFilterTrigger, ref: triggerRef },
+            h(IconButton, {
+                icon: "filter", label, title: label,
+                "aria-haspopup": "dialog", "aria-expanded": open,
+                onClick: () => setOpen(value => !value)
+            })
+        ),
+        open ? h("div", {
+            ref: panelRef, className: styles.calendarFilterPopover, role: "dialog", "aria-modal": "false",
+            "aria-label": label
+        },
+            h("div", { className: styles.calendarFilterList },
+                calendars.map(calendar => h(Chk, {
+                    key: calendar.id,
+                    checked: !hiddenCalendars.has(calendar.id),
+                    label: calendar.name,
+                    title: calendar.name,
+                    onChange: () => onToggle(calendar.id)
+                }))
+            )
+        ) : null
     );
 }

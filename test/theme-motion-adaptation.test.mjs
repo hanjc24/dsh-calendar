@@ -286,7 +286,7 @@ test('CoachmarkTour (? 引导), spotlight + directional arrow, inline prompt cop
     // Advance only the first-visit timer, independent of machine rendering load.
     assert.equal(typeof openTour, 'function');
     await react.act(async () => { openTour(); });
-    const autoCard = container.querySelector('[data-tour-card="focus-ribbon"]');
+    const autoCard = container.querySelector('[data-tour-card="calendar-toolbar"]');
     assert.ok(autoCard, 'first-visit auto-open must mount step 1 CoachmarkTour after 280ms');
     assert.equal(trigger.getAttribute('aria-expanded'), 'true');
     assert.equal(popoverShown >= 1, true, 'tour layer promoted via showPopover()');
@@ -310,38 +310,46 @@ test('CoachmarkTour (? 引导), spotlight + directional arrow, inline prompt cop
     await react.act(async () => { cancelBtn.click(); });
     assert.equal(win.document.body.querySelector('.host-portal-modal'), null);
 
-    // Manually click `? 引导` in topbar: tour opens at step 1/3 and focuses [data-tour-next]
+    // Manually click `? 引导` in topbar: tour opens at step 1/4 and focuses [data-tour-next]
     await react.act(async () => { trigger.click(); });
-    const step1Card = container.querySelector('[data-tour-card="focus-ribbon"]');
+    const step1Card = container.querySelector('[data-tour-card="calendar-toolbar"]');
     assert.ok(step1Card, 'manual trigger opens step 1');
     assert.equal(step1Card.getAttribute('role'), 'dialog');
     assert.equal(step1Card.getAttribute('aria-modal'), 'false');
     assert.ok(step1Card.getAttribute('aria-labelledby'));
-    assert.ok(container.querySelector('[data-tour-spotlight="focus-ribbon"]'), 'spotlight cutout rendered');
+    assert.ok(container.querySelector('[data-tour-spotlight="calendar-toolbar"]'), 'spotlight cutout rendered');
     assert.ok(step1Card.querySelector('[data-tour-arrow]'), 'directional 10x10 arrow rendered');
-    assert.match(step1Card.textContent, /1 \/ 3/);
-    assert.match(step1Card.textContent, /今日聚焦条/);
+    assert.match(step1Card.textContent, /1 \/ 4/);
+    assert.match(step1Card.textContent, /日期与视图/);
     assert.equal(win.document.activeElement, step1Card.querySelector('[data-tour-next]'), 'manual open focuses Next button');
 
-    // Advance to Step 2 (availability & inline 1-click prompt copy)
+    // Advance to Step 2 (drag & shortcuts)
     await react.act(async () => { container.querySelector('[data-tour-next]').click(); });
-    const step2Card = container.querySelector('[data-tour-card="availability"]');
+    const step2Card = container.querySelector('[data-tour-card="calendar-canvas"]');
     assert.ok(step2Card);
-    assert.match(step2Card.textContent, /2 \/ 3/);
-    const copyPromptBtn = step2Card.querySelector('[data-copy-prompt]');
-    assert.ok(copyPromptBtn, 'Step 2 exposes inline 1-click prompt copy button');
+    assert.match(step2Card.textContent, /2 \/ 4/);
+    assert.match(step2Card.textContent, /拖拽改期与键盘快捷键/);
+    assert.match(step2Card.textContent, /Ctrl\/⌘\+Shift\+K/);
+
+    // Advance to Step 3 (availability & inline 1-click prompt copy)
+    await react.act(async () => { container.querySelector('[data-tour-next]').click(); });
+    const step3Card = container.querySelector('[data-tour-card="availability"]');
+    assert.ok(step3Card);
+    assert.match(step3Card.textContent, /3 \/ 4/);
+    const copyPromptBtn = step3Card.querySelector('[data-copy-prompt]');
+    assert.ok(copyPromptBtn, 'Step 3 exposes inline 1-click prompt copy button');
     await react.act(async () => { copyPromptBtn.click(); });
     assert.equal(copiedPrompt, '帮我查一下本周工作时间的空闲时段，整理成可发送的会议候选时间');
     assert.equal(copyPromptBtn.getAttribute('data-copied'), 'true');
-    assert.match(step2Card.querySelector('[role="status"]').textContent, /已复制指令/);
+    assert.match(step3Card.querySelector('[role="status"]').textContent, /已复制指令/);
 
-    // Advance to Step 3 (conflicts & smart drafts) and complete tour
+    // Advance to Step 4 (conflicts & smart drafts) and complete tour
     await react.act(async () => { container.querySelector('[data-tour-next]').click(); });
-    const step3Card = container.querySelector('[data-tour-card="smart-draft"]');
-    assert.ok(step3Card);
-    assert.match(step3Card.textContent, /3 \/ 3/);
-    assert.match(step3Card.textContent, /冲突检查与从文字 \/ 截图智能建日程/);
-    const doneBtn = step3Card.querySelector('[data-tour-next]');
+    const step4Card = container.querySelector('[data-tour-card="smart-draft"]');
+    assert.ok(step4Card);
+    assert.match(step4Card.textContent, /4 \/ 4/);
+    assert.match(step4Card.textContent, /冲突检查与从文字 \/ 截图智能建日程/);
+    const doneBtn = step4Card.querySelector('[data-tour-next]');
     assert.match(doneBtn.textContent, /完成引导/);
 
     await react.act(async () => { doneBtn.click(); });
@@ -356,7 +364,7 @@ test('CoachmarkTour (? 引导), spotlight + directional arrow, inline prompt cop
   }
 });
 
-test('v3 header, sliding tab indicator, resizable split sidebar, shimmer skeleton, and row hover actions work in calendar', async () => {
+test('v3 header, sliding tab indicator, shimmer skeleton, and row hover actions work in calendar', async () => {
   const now = new Date();
   const start = new Date(now.getTime() + 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
   const end = new Date(now.getTime() + 5400000).toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -374,31 +382,34 @@ test('v3 header, sliding tab indicator, resizable split sidebar, shimmer skeleto
     assert.ok(header, 'unified topbar exposes [data-dsh-header]');
     const rootEl = container.querySelector('.dshc-root');
     assert.equal(rootEl.getAttribute('data-calendar-layout'), 'native', 'fresh calendar defaults to DSH native');
-    const focusRibbon = container.querySelector('[data-calendar-focus-ribbon="true"]');
-    assert.ok(focusRibbon, 'Today Focus Ribbon renders above calendar canvas');
-    assert.match(focusRibbon.textContent, /今天/, 'Today Focus Ribbon shows today badge');
-    assert.match(focusRibbon.textContent, /V3 Design Review/, 'Today Focus Ribbon shows next upcoming event');
-    assert.match(focusRibbon.textContent, /无时间冲突/, 'Today Focus Ribbon shows conflict-free indicator');
-    assert.match(focusRibbon.textContent, /\+ 快速新建/, 'Today Focus Ribbon renders + 快速新建 pill');
+    assert.equal(container.querySelector('[data-calendar-focus-ribbon="true"]'), null, 'the third focus-ribbon header is gone');
+    const nextPill = container.querySelector('[data-tour="calendar-next-event"]');
+    assert.ok(nextPill, 'next event moves into the calendar footer');
+    assert.ok(nextPill.closest('footer'), 'next-event pill sits in the footer');
+    assert.match(nextPill.textContent, /V3 Design Review/, 'footer next-event pill shows the upcoming event');
+    assert.doesNotMatch(nextPill.closest('footer').textContent, /个日程|events/, 'the range-dependent event count is gone');
+    const conflictStatus = container.querySelector('[data-calendar-conflict-status="true"]');
+    assert.ok(conflictStatus, 'conflict status renders in the footer');
+    assert.match(conflictStatus.textContent, /无时间冲突/, 'footer shows the conflict-free state');
+    assert.equal(container.textContent.includes('+ 快速新建'), false, 'quick-add no longer duplicates the top-right New event button');
     assert.match(probe.CSS, /#e6ecf6[\s\S]*#005fb8/i, 'win98 Mica Fluent backdrop + accent present');
 
     const tablist = container.querySelector('[data-dsh-tablist]');
     assert.ok(tablist, 'workspace tabs expose [data-dsh-tablist]');
     assert.ok(tablist.querySelector('.dsh-tab-indicator'), 'sliding tab indicator renders in tablist');
 
-    const resizer = container.querySelector('[data-dsh-resizer]');
-    assert.ok(resizer, 'ScheduleLayout renders DshSplitResizer');
-    assert.equal(resizer.getAttribute('role'), 'separator');
-    assert.equal(resizer.getAttribute('aria-valuenow'), '236');
-    await react.act(async () => {
-      resizer.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    });
-    assert.equal(resizer.getAttribute('aria-valuenow'), '252');
-    assert.equal(win.localStorage.getItem('dsh-calendar:rail-width'), '252');
-    await react.act(async () => {
-      resizer.dispatchEvent(new win.MouseEvent('dblclick', { bubbles: true }));
-    });
-    assert.equal(resizer.getAttribute('aria-valuenow'), '236');
+    const dateTrigger = container.querySelector('button[aria-label="选择日期"]');
+    assert.ok(dateTrigger, 'toolbar exposes the date picker button');
+    await react.act(async () => { dateTrigger.click(); });
+    const dateDialog = container.querySelector('[role="dialog"][aria-label="选择日期"]');
+    assert.ok(dateDialog, 'date picker opens a popover');
+    assert.ok(dateDialog.querySelector('.dsh-calendar_miniCalendar'), 'popover contains the mini calendar');
+    const previousTitle = container.querySelector('.dshc-monthhead').textContent;
+    const pick = dateDialog.querySelector('button[aria-pressed]');
+    assert.ok(pick, 'popover exposes date cells');
+    await react.act(async () => { pick.click(); });
+    assert.equal(container.querySelector('[role="dialog"][aria-label="选择日期"]'), null, 'picking a date closes the popover');
+    assert.notEqual(container.querySelector('.dshc-monthhead').textContent, previousTitle, 'picking a date moves the calendar anchor');
 
     // Switch to Agenda view to verify [data-dsh-row] + .dsh-row-actions + .dsh-pixel-cursor
     const agendaTab = [...container.querySelectorAll('[role="tab"]')].find(t => t.textContent.includes('议程'));
@@ -413,7 +424,7 @@ test('v3 header, sliding tab indicator, resizable split sidebar, shimmer skeleto
   }
 });
 
-test('each calendar of a multi-calendar connection can be hidden from the sidebar', async () => {
+test('each calendar of a multi-calendar connection can be hidden from the toolbar filter', async () => {
   const day = new Date();
   day.setHours(12, 0, 0, 0);
   const at = (hours) => new Date(day.getTime() + hours * 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -427,6 +438,9 @@ test('each calendar of a multi-calendar connection can be hidden from the sideba
   const { container, unmount } = await render(react.createElement(probe.CalendarPanel, { workbench: true }));
   try {
     await react.act(async () => new Promise(r => setTimeout(r, 30)));
+    const filterTrigger = container.querySelector('button[aria-label="选择要显示的日历"]');
+    assert.ok(filterTrigger, 'toolbar exposes the calendar filter');
+    await react.act(async () => { filterTrigger.click(); });
     const box = (name) => [...container.querySelectorAll('input[type="checkbox"]')].find(input => input.closest('label')?.textContent.includes(name));
     assert.ok(box('Home') && box('Work'), 'one checkbox per calendar');
     assert.match(container.textContent, /Work thing/);
@@ -443,14 +457,15 @@ test('each calendar of a multi-calendar connection can be hidden from the sideba
     const refresh = () => react.act(async () => { container.querySelector('button[aria-label="刷新"]').click(); });
     const work = calendars.pop();
     await refresh();
-    const single = container.querySelector('aside input[type="checkbox"]');
-    assert.equal(single.checked, true);
-    assert.match(container.textContent, /Home thing/, 'the visible single calendar ignores previous per-calendar exclusions');
-    await react.act(async () => { single.click(); });
-    assert.doesNotMatch(container.textContent, /Home thing/);
+    assert.equal(container.querySelector('button[aria-label="选择要显示的日历"]'), null, 'a single calendar has no filter button');
+    assert.match(container.textContent, /Home thing/, 'a single calendar ignores previous per-calendar exclusions');
     calendars.push(work);
     await refresh();
-    assert.equal(box('Work').checked, true, 'the old single switch cannot disable individual checkboxes');
+    const filterAgain = container.querySelector('button[aria-label="选择要显示的日历"]');
+    assert.ok(filterAgain, 'the filter returns when a second calendar is present');
+    await react.act(async () => { filterAgain.click(); });
+    const boxAgain = (name) => [...container.querySelectorAll('input[type="checkbox"]')].find(input => input.closest('label')?.textContent.includes(name));
+    assert.equal(boxAgain('Work').checked, true, 'previous per-calendar exclusions do not disable the visible calendar');
     assert.match(container.textContent, /Work thing/);
   } finally {
     await unmount();

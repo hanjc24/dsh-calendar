@@ -4,7 +4,7 @@
 
 > **Inspect schedules, find open slots, and verify conflicts before writing to CalDAV calendars.**
 
-Native calendar workbench for DeepSeek Harness (`>=0.2.2-rc.3`): opens in the **DSH native** layout with a live **Today Focus Ribbon**; display timezone, week start hour, layouts, 13 visual styles and 8 font pairings switch from Settings → Calendar.
+Native calendar workbench for DeepSeek Harness (`>=0.2.2-rc.3`): opens in the **DSH native** layout with two toolbar rows (date, then views/refresh) and a mini-calendar date popover; the next event and conflict state sit in the footer; display timezone, week start hour, layouts, 13 visual styles and 8 font pairings switch from Settings → Calendar.
 
 [![npm](https://img.shields.io/npm/v/dsh-calendar)](https://www.npmjs.com/package/dsh-calendar) [![downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-downloads.svg)](https://www.npmjs.com/package/dsh-calendar) [![total downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-calendar-total-downloads.svg)](https://www.npmjs.com/package/dsh-calendar)
 
@@ -14,25 +14,25 @@ Native calendar workbench for DeepSeek Harness (`>=0.2.2-rc.3`): opens in the **
   <source media="(prefers-color-scheme: dark) and (max-width: 640px)" srcset="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-en-mobile-dark.svg">
   <source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-en-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-en-dark.svg">
-  <img src="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-en-light.svg" alt="Calendar workbench & Today Focus Ribbon: inspect events, find slots, and review before saving. · workflow illustration" width="100%">
+  <img src="https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/workflow-en-light.svg" alt="Calendar workbench: inspect events, find slots, and review before saving. · workflow illustration" width="100%">
 </picture>
 
 ## Features
 
 | Pillar | Capabilities |
 | :--- | :--- |
-| **Native workbench + Focus Ribbon** | Follows the DSH native layout by default, paired with a live **Today Focus Ribbon** (countdown, conflict badge & `+ Quick event`). Layouts (Native / Floating / Spotlight / Bento) and appearance live in Settings |
+| **Two toolbar rows + footer status** | Follows the DSH native layout by default; the toolbar carries date navigation, view tabs and refresh, while the next event and conflict state sit in the calendar footer. Layouts (Native / Floating / Spotlight / Bento) and appearance live in Settings |
 | **Multi-View Scheduling** | Month / Week / Agenda views (`M`/`W`/`A`), week-view drag-to-reschedule (15-min snap + 5s undo), iCloud auto-discovery & text/screenshot smart drafts |
 | **Open-Slot Finder & Share** | Search available times by duration, weekdays & buffers (`F`), then copy formatted slot summaries straight to chat or email |
 | **Conflict-Safe Writes & ICS** | Every new draft and `.ics` import checks overlaps and duplicates before saving to CalDAV |
-| **Tour & Synced Themes** | 3-step `? Tour` spotlight guide; 13 visual styles, 4 event palettes, and 8 fonts managed in Settings; DSH native follows the host theme |
+| **Tour & Synced Themes** | 4-step `? Tour` spotlight guide (date/views, drag & shortcuts, free slots, smart drafts); 13 visual styles, 4 event palettes, and 8 fonts managed in Settings; DSH native follows the host theme |
 
 <details>
-<summary>See a workbench example (Bento layout + Today Focus Ribbon; switchable in Settings)</summary>
+<summary>See a workbench example (older Bento layout; the current version uses two toolbar rows)</summary>
 
-![Calendar workbench example (Bento layout) with Today Focus Ribbon](https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/screen-en.webp)
+![Calendar workbench example (older Bento layout)](https://raw.githubusercontent.com/STARDUSTLC666/dsh-calendar/main/docs/assets/intro/screen-en.webp)
 
-Calendar running in DeepSeek Harness 0.2.2-rc.3 with sample events.
+Calendar running in DeepSeek Harness 0.2.2-rc.3 with sample events; the current version defaults to DSH native and two toolbar rows.
 
 </details>
 

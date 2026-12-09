@@ -4,9 +4,9 @@
 
 ## Current improvements
 
-When your connection includes multiple calendars, select the ones you want to see in the left sidebar. The month, week and agenda views update together. Conflict counts cover the visible events. Select a calendar again to show its events. All events stay on your calendar service.
+When your connection includes multiple calendars, open the **Choose visible calendars** filter in the workbench toolbar and tick the names you want. The month, week and agenda views update together. Conflict counts cover the visible events. Select a calendar again to show its events. All events stay on your calendar service.
 
-The calendar workbench opens in the **DSH native** layout by default with a compact **Today Focus Ribbon** right above the calendar canvas (showing today's date badge, next-event countdown, conflict status, and a 1-click `+ Quick event` pill). Layouts (`Native / Floating / Spotlight / Bento`), 13 visual styles, 4 event palettes and 8 curated font pairings all switch from Settings → Calendar; the workbench keeps a 3-step **`? Tour`** spotlight walkthrough.
+The calendar workbench opens in the **DSH native** layout with two toolbar rows: workspace tabs and New event on top, then date navigation, view tabs and refresh. Date selection uses a mini-calendar popover; the next event sits in the footer bottom-left and conflict status in the bottom-right. Layouts (`Native / Floating / Spotlight / Bento`), 13 visual styles, 4 event palettes and 8 curated font pairings all switch from Settings → Calendar; the workbench keeps a 4-step **`? Tour`** spotlight walkthrough (date/views, drag & shortcuts, free slots, smart drafts).
 
 For recurring series, explain the impact first and pass `scope:"series"` on `calendar_update` / `calendar_delete` after user confirmation — single-occurrence edits or deletes are not supported. Panel editing loads the original series dates, and delete confirmation covers the whole series. Series with cancelled, extra, or separately rescheduled occurrences cannot change start time, all-day mode, or recurrence rule as a whole (handle those in the original calendar app); summary, description, and location remain editable. TZID-qualified times preserve local clock time and DST semantics.
 
@@ -50,7 +50,7 @@ In the calendar workbench, open **New event → Fill from text or screenshot**. 
 
 ## Import ICS events
 
-1. Connect the target calendar in the Calendar workbench (left sidebar) and choose Import ICS.
+1. Configure the target calendar in Settings → Calendar → Calendar connection, then open the Calendar workbench from the left sidebar and choose Import ICS.
 2. Select an `.ics` file or paste a complete VCALENDAR. Explicitly choose an interpretation timezone for times without a TZID or UTC marker; existing timezones are preserved.
 3. Preview and check titles, dates, recurrence exceptions, existing UIDs and first-occurrence overlaps. Previewing reads the target calendar without writing it.
 4. Select events and confirm a batch of up to 20 series. Failed items can be retried without writing successful items again.

@@ -183,8 +183,8 @@
 }
 
 .schedule {
-  display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
 }
@@ -307,6 +307,61 @@
 }
 .dshc-root[data-compact="true"] .schedule { display: flex; }
 .calendarToolbar { justify-content: space-between; min-height: 44px; }
+.nextEventPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: min(420px, 38vw);
+  min-height: 26px;
+  padding: 2px 9px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: 500 11.5px/1.3 var(--dsh-font-body, var(--ds-font-family-text, system-ui, sans-serif));
+  cursor: pointer;
+}
+.nextEventPill:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.nextEventTag { flex: none; color: var(--dsw-alias-state-business-primary); font-weight: 600; }
+.nextEventTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nextEventMeta { flex: none; color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.conflictStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px 9px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+}
+.conflictStatus.ok { color: var(--dsw-alias-state-success-primary); }
+.conflictStatus.warn { color: var(--dsw-alias-state-warn-label); background: var(--dsw-alias-state-warn-tertiary); }
+.conflictStatus .conflictLink { min-height: 20px; padding: 0 2px; color: var(--dsw-alias-link); }
+.dateJump, .calendarFilter { position: relative; display: inline-flex; flex: none; }
+.dateJumpTrigger, .calendarFilterTrigger { display: inline-flex; }
+.datePopover,
+.calendarFilterPopover {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 80;
+  width: min(280px, calc(100vw - 16px));
+  padding: 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-lg, 10px);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: 13px/1.5 var(--dsh-font-body, var(--ds-font-family-text, system-ui, sans-serif));
+  box-shadow: var(--dsw-elevation-prominent);
+}
+.datePopover { inset-inline-start: 0; }
+.calendarFilterPopover { inset-inline-end: 0; width: min(260px, calc(100vw - 16px)); }
+.datePopover, .datePopover *, .calendarFilterPopover, .calendarFilterPopover * { box-sizing: border-box; }
+.datePopover .miniCalendar { padding: 0; border: 0; background: transparent; }
+.calendarFilterList { display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow: auto; }
 .calendarSurface { overflow: auto; }
 .calendarSurface > [role="tabpanel"] { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 .dshc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -437,7 +492,7 @@
   font-size: 11px;
 }
 .dshc-emptyhint { border-block-start: 0; border-block-end: 0.5px solid var(--dsw-alias-border-l2); }
-.dshc-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
+.dshc-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
 .shortcutHints, .shortcutHints > span { display: flex; align-items: center; gap: 4px; }
 .shortcutHints { flex-wrap: wrap; gap: 4px 10px; margin-inline-start: auto; }
 
@@ -1093,7 +1148,7 @@ textarea.dshc-input { min-height: 64px; resize: vertical; }
 .layoutFloating .topbar { margin: 10px 10px 0; background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 82%, transparent); }
 .layoutFloating .workspacePanel { padding: 10px; }
 .layoutFloating .railHandle { background: transparent; }
-.layoutFloating .scheduleMain { overflow: hidden; }
+.layoutFloating .scheduleMain { overflow: visible; }
 
 .layoutSpotlight .topbar {
   background: linear-gradient(90deg, color-mix(in srgb, var(--dsw-alias-accent) 14%, var(--dsw-alias-bg-base)), var(--dsw-alias-bg-base) 45%);
@@ -1285,10 +1340,10 @@ button.focusConflictPill {
   overflow: hidden;
 }
 .layoutCards .scheduleMain {
-  margin: 8px 8px 8px 0;
+  margin: 8px;
   border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: var(--dsw-radius-panel, 12px);
-  overflow: hidden;
+  overflow: visible;
   background: var(--dsw-alias-bg-base);
 }
 .layoutCards .focusRibbon {
@@ -1328,12 +1383,14 @@ button.focusConflictPill {
 }
 
 @container (max-width: 830px) {
-  .schedule:not([data-resizable]) { grid-template-columns: 194px minmax(0, 1fr); }
   .zone { display: none; }
+  .nextEventPill { max-width: 220px; }
+  .nextEventMeta { display: none; }
 }
 
 @container (max-width: 620px) {
   .dshc-title { display: none; }
+  .nextEventPill { max-width: 160px; }
   .dshc-chip :global(.t) { display: none; }
   /* Keep the main view visible; month and week retain their toolbar navigation. */
   .miniCalendar { display: none; }
@@ -1379,8 +1436,7 @@ button.focusConflictPill {
 
 @media (pointer: coarse) {
   .dshc-root .dshc-btn, .dshc-root [role="tab"], .dshc-root .dshc-check,
-  .dshc-root .topActions :global(.dsh-style-trigger), .dshc-root .topActions :global(.dsh-font-trigger),
-  .focusRibbon button { min-height: 40px; }
+  .dshc-root .nextEventPill, .dshc-root .conflictStatus button { min-height: 40px; }
   /* Enlarge the hit box, not the 10px dot. The toolbar can wrap the group. */
   .paletteChoices .dshc-btn.paletteSwatch { min-width: 40px; min-height: 40px; }
   .dshc-row { min-height: 48px; }
