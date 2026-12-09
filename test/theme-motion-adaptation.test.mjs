@@ -41,6 +41,39 @@ test('native style defers surfaces, colors and fonts to the host theme', async (
   }
 });
 
+test('opt-in presets derive dark surfaces from the host and use dark palette accents', async () => {
+  const { probe, win } = await mountEnv();
+  try {
+    assert.match(probe.CSS, /body\[data-ds-dark-theme\]/, 'dark mode is keyed off the DSH body attribute');
+    assert.match(probe.CSS, /--dsh-host-bg-base/, 'host dark tokens are captured before presets override them');
+    assert.match(probe.CSS, /color-scheme:dark/, 'presets switch to a dark color scheme');
+
+    const dark = probe.calendarAppearance('native', 'aurora', 'dark', 'pixel8bit');
+    assert.equal(dark['--dsw-alias-accent'], '#a78bfa', 'dark event palette uses its dark accent');
+    assert.equal(dark['--dsw-alias-state-business-primary'], '#a78bfa');
+    const light = probe.calendarAppearance('native', 'aurora', 'light', 'pixel8bit');
+    assert.equal(light['--dsw-alias-accent'], '#7c3aed', 'light event palette keeps its light accent');
+  } finally {
+    win.close();
+  }
+
+  const darkEnv = await mountEnv({ darkHost: true });
+  try {
+    darkEnv.win.localStorage.setItem('dsh-stardust:ui-style', 'pixel8bit');
+    darkEnv.win.localStorage.setItem('dsh-calendar:palette', 'aurora');
+    const { container, unmount } = await darkEnv.render(darkEnv.react.createElement(darkEnv.probe.CalendarPanel, { workbench: true }));
+    try {
+      const root = container.querySelector('.dshc-root');
+      assert.equal(root.getAttribute('data-dsh-style'), 'pixel8bit');
+      assert.equal(root.style.getPropertyValue('--dsw-alias-accent'), '#a78bfa', 'non-harness styles follow DSH dark mode');
+    } finally {
+      await unmount();
+    }
+  } finally {
+    darkEnv.win.close();
+  }
+});
+
 test('appearance lives in Settings; style, font, layout and palette update the workbench live', async () => {
   const { win, react, probe, render } = await mountEnv({ withHostModal: true });
   const App = () => react.createElement(react.Fragment, null,

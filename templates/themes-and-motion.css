@@ -7,7 +7,8 @@
  * Design Principles:
  * 1. `harness` is the native preset: it inherits DSH surfaces, text, borders,
  *    radii, fonts and dark mode instead of defining its own palette. The other
- *    presets are opt-in and keep their own token definitions.
+ *    presets are opt-in and keep their own light/dark identities; in DSH dark
+ *    mode their surfaces, ink and borders are derived from host tokens.
  * 2. 13 SWITCHABLE PRESETS via `[data-dsh-style]` + 8 FONT PAIRINGS via `[data-dsh-font]`:
  *    - `harness`   (原生清透 / Native Airy)
  *    - `cream`     (米白纸感 / Warm Cream — stacked paper, dashed rows, bookmark tab)
@@ -2608,4 +2609,71 @@ dialog[open]::backdrop {
     border: 1px solid GrayText;
     background: Canvas;
   }
+}
+
+/* --------------------------------------------------------------------------
+ * 14. Opt-in presets: dark-mode adaptation
+ *  `harness` already inherits host tokens. The other presets keep their own
+ *  accent/type/border identity, but in DSH dark mode their surfaces, ink and
+ *  borders are derived from the host's current dark tokens instead of the
+ *  hard-coded light palettes above. Per-preset textures (paper, glass, pixel
+ *  shadows, halftones) remain opt-in polish; this layer only aligns the
+ *  shared surface/text/border vocabulary.
+ * -------------------------------------------------------------------------- */
+body[data-ds-dark-theme] {
+  --dsh-host-bg-base: var(--dsw-alias-bg-base, #111318);
+  --dsh-host-bg-layer-1: var(--dsw-alias-bg-layer-1, #171a20);
+  --dsh-host-bg-layer-2: var(--dsw-alias-bg-layer-2, #1d2129);
+  --dsh-host-label-primary: var(--dsw-alias-label-primary, #f2f4f8);
+  --dsh-host-label-secondary: var(--dsw-alias-label-secondary, #aab2c0);
+  --dsh-host-border: var(--dsw-alias-border-l2, #303641);
+  --dsh-host-hover: var(--dsw-alias-interactive-bg-hover, #252b36);
+  --dsh-host-accent: var(--dsw-alias-accent, #7aaaff);
+}
+
+body[data-ds-dark-theme] :where([data-dsh-style]:not([data-dsh-style="harness"])),
+body[data-ds-dark-theme] :where([role="dialog"], [role="alertdialog"], [role="menu"], dialog):where(
+  [data-dsh-style]:not([data-dsh-style="harness"]),
+  :has([data-dsh-style]:not([data-dsh-style="harness"]))
+) {
+  color-scheme: dark;
+  accent-color: var(--dsw-alias-state-business-primary);
+
+  --dsw-alias-bg-base: color-mix(in srgb, var(--dsh-host-bg-base) 94%, var(--dsw-alias-state-business-primary) 6%);
+  --dsw-alias-bg-layer-1: color-mix(in srgb, var(--dsh-host-bg-layer-1) 90%, var(--dsw-alias-state-business-primary) 10%);
+  --dsw-alias-bg-layer-2: color-mix(in srgb, var(--dsh-host-bg-layer-2) 84%, var(--dsw-alias-state-business-primary) 16%);
+  --dsw-alias-bg-layer-3: color-mix(in srgb, var(--dsh-host-bg-layer-2) 78%, var(--dsw-alias-state-business-primary) 22%);
+  --dsw-alias-bg-overlay: color-mix(in srgb, var(--dsh-host-bg-layer-2) 96%, var(--dsw-alias-state-business-primary) 4%);
+  --dsw-alias-bg-module-platform: color-mix(in srgb, var(--dsh-host-bg-layer-1) 88%, var(--dsw-alias-state-business-primary) 12%);
+  --dsw-alias-settings-card-fill: color-mix(in srgb, var(--dsh-host-bg-layer-1) 92%, var(--dsw-alias-state-business-primary) 8%);
+  --dsw-alias-settings-card-stroke: color-mix(in srgb, var(--dsh-host-border) 78%, var(--dsw-alias-state-business-primary) 22%);
+  --dsw-specific-menu: var(--dsw-alias-bg-layer-1);
+
+  --dsw-alias-border-l1: color-mix(in srgb, var(--dsh-host-border) 86%, var(--dsw-alias-state-business-primary) 14%);
+  --dsw-alias-border-l2: var(--dsh-host-border);
+  --dsw-alias-border-l3: color-mix(in srgb, var(--dsh-host-border) 70%, var(--dsh-host-label-secondary) 30%);
+  --dsw-alias-border-l4: color-mix(in srgb, var(--dsh-host-border) 50%, var(--dsh-host-label-secondary) 50%);
+
+  --dsw-alias-label-primary: var(--dsh-host-label-primary);
+  --dsw-alias-label-secondary: color-mix(in srgb, var(--dsh-host-label-secondary) 82%, var(--dsh-host-bg-base) 18%);
+  --dsw-alias-label-tertiary: color-mix(in srgb, var(--dsh-host-label-secondary) 64%, var(--dsh-host-bg-base) 36%);
+  --dsw-alias-label-dimmed: color-mix(in srgb, var(--dsh-host-label-secondary) 48%, var(--dsh-host-bg-base) 52%);
+  --dsw-alias-brand-text: var(--dsh-host-label-primary);
+
+  --dsw-alias-interactive-bg-hover: color-mix(in srgb, var(--dsh-host-hover) 92%, var(--dsw-alias-state-business-primary) 8%);
+  --dsw-alias-interactive-bg-active: color-mix(in srgb, var(--dsh-host-hover) 84%, var(--dsw-alias-state-business-primary) 16%);
+  --dsw-alias-interactive-bg-hover-accent: color-mix(in srgb, var(--dsh-host-hover) 70%, var(--dsw-alias-state-business-primary) 30%);
+  --dsw-alias-interactive-bg-hover-danger: color-mix(in srgb, var(--dsh-host-hover) 76%, var(--dsw-alias-state-error-primary) 24%);
+
+  --dsw-alias-link: color-mix(in srgb, var(--dsw-alias-state-business-primary) 52%, var(--dsh-host-label-primary) 48%);
+  --dsw-alias-state-business-tertiary: color-mix(in srgb, var(--dsw-alias-state-business-primary) 20%, var(--dsh-host-bg-layer-1) 80%);
+  --dsw-alias-state-warn-label: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 58%, var(--dsh-host-label-primary) 42%);
+  --dsw-alias-state-warn-tertiary: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 20%, var(--dsh-host-bg-layer-1) 80%);
+
+  --dsw-elevation-panel: 0 1px 2px rgba(0, 0, 0, 0.36), 0 8px 24px rgba(0, 0, 0, 0.22);
+  --dsw-elevation-prominent: 0 14px 34px rgba(0, 0, 0, 0.42);
+  --dsh-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --dsh-card-hover-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+  --dsh-button-shadow: none;
+  --dsh-button-hover-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
 }

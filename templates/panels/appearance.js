@@ -64,13 +64,14 @@ function calendarAppearance(layout, palette, scheme, dshStyle = "harness") {
     }
     // Defer surface, ink, border, radius, and button tokens to `[data-dsh-style]` in themes-and-motion.css,
     // while keeping layout island variables and explicit custom event-palette overrides harmonious.
+    const accent = swatch[scheme] || swatch.light;
     const overrides = {
         "--dsw-alias-calendar-island-tint": "color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent)",
         "--dsw-alias-calendar-island-surface": "color-mix(in srgb, var(--dsw-alias-bg-layer-1) 88%, transparent)",
-        "--dsw-alias-accent": palette === "default" ? "var(--dsw-alias-state-business-primary)" : swatch.light
+        "--dsw-alias-accent": palette === "default" ? "var(--dsw-alias-state-business-primary)" : accent
     };
     if (palette !== "default") {
-        overrides["--dsw-alias-state-business-primary"] = swatch.light;
+        overrides["--dsw-alias-state-business-primary"] = accent;
     }
     return overrides;
 }

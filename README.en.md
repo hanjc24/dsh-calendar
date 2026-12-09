@@ -26,7 +26,7 @@ Native calendar workbench for DeepSeek Harness (`>=0.2.2-rc.3`): opens in the **
 | **Open-Slot Finder & Share** | Search available times by duration, weekdays & buffers (`F`), then copy formatted slot summaries straight to chat or email |
 | **Conflict-Safe Writes & ICS** | Every new draft and `.ics` import checks overlaps and duplicates before saving to CalDAV |
 | **Cache & Auto-refresh** | Replays previously loaded events on entry, then refreshes in the background; refreshes every 60s while visible, on window focus, and keeps the manual refresh button; first load shows a spinner instead of skeleton blocks |
-| **Tour & Synced Themes** | 4-step `? Tour` spotlight guide (date/views, drag & shortcuts, free slots, smart drafts); 13 visual styles, 4 event palettes, and 8 fonts managed in Settings; DSH native follows the host theme |
+| **Tour & Synced Themes** | 4-step `? Tour` spotlight guide (date/views, drag & shortcuts, free slots, smart drafts); 13 visual styles, 4 event palettes, and 8 fonts managed in Settings; DSH native follows the host theme, and the other presets derive dark surfaces/ink while keeping their accents |
 
 <details>
 <summary>See a workbench example (older Bento layout; the current version uses two toolbar rows)</summary>

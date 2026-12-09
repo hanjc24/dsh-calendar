@@ -2097,7 +2097,7 @@ __stardustUpdatesGuard(React, "dsh-calendar.import", { dirty: !!content.trim(), 
             const [palette] = useCalendarPreference(CALENDAR_PALETTE_KEY, loadCalendarPalette, CALENDAR_PALETTE_EVENT);
             const [dshStyle] = useDshStyle(React);
             const [dshFont] = useDshFont(React);
-            const dark = useCalendarDarkMode(workbench && dshStyle === "harness");
+            const dark = useCalendarDarkMode(workbench);
             const appearance = useMemo(() => workbench ? calendarAppearance(layout, palette, dark ? "dark" : "light", dshStyle) : undefined,
                 [workbench, layout, palette, dark, dshStyle]);
             const [utility, setUtility] = useState(null);
